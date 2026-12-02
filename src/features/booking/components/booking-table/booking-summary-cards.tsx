@@ -57,7 +57,7 @@ export function BookingSummaryCards({
         } · vs precio del tour`;
 
   return (
-    <div className="rise-group grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <div className="rise-group grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">
       <StatCard
         icon={CalendarCheck}
         label="Total reservas"

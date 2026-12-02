@@ -1,18 +1,20 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 import { Plus } from "lucide-react";
-import { getColumns } from "./column";
+import { formatPrice, getColumns } from "./column";
 import { useSession } from "@/lib/session";
-import { TourDetailDialog } from "./tour-detail-dialog";
-import { TourFormDialog } from "./tour-form-dialog";
+import { TourDepartures, tourSections } from "./tour-detail";
 import { DataTable } from "@/components/ui/table/data-table";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/confirm-dialog";
+import { DetailDrawer } from "@/components/detail-drawer";
+import { useDetailParam } from "@/hooks/use-detail-param";
 import { useAppDispatch, useAppSelector } from "@/lib/store/hooks";
-import { fetchTours, removeTour, resetSave } from "@/lib/store/toursSlice";
+import { fetchTours, removeTour } from "@/lib/store/toursSlice";
 import { fetchCategories } from "@/lib/store/categoriesSlice";
 import { Tour } from "@/services/tour-service";
 import {
@@ -34,9 +36,11 @@ const TourList = () => {
   );
 
   const [departures, setDepartures] = useState<Departure[]>([]);
-  const [selected, setSelected] = useState<Tour | null>(null);
-  const [formOpen, setFormOpen] = useState(false);
-  const [editing, setEditing] = useState<Tour | null>(null);
+  const { verId, openDetail, closeDetail } = useDetailParam();
+  const selected = items.find((item) => item.id === verId) ?? null;
+  const selectedCategory = selected
+    ? categories.find((item) => item.id === selected.categoryId)
+    : undefined;
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
 
@@ -59,15 +63,12 @@ const TourList = () => {
     fetchDepartures();
   }, [fetchDepartures]);
 
-  const openCreate = () => {
-    dispatch(resetSave());
-    router.push("/panel/tours/nuevo");
+  const openView = (tour: Tour) => {
+    openDetail(tour.id);
   };
 
   const openEdit = (tour: Tour) => {
-    dispatch(resetSave());
-    setEditing(tour);
-    setFormOpen(true);
+    router.push(`/panel/tours/${tour.id}/editar`);
   };
 
   const handleDelete = (id: string) => {
@@ -111,15 +112,17 @@ const TourList = () => {
     <>
       <div className="flex justify-end">
         {canWrite && (
-          <Button onClick={openCreate}>
-            <Plus className="h-4 w-4" /> Crear tour
+          <Button asChild>
+            <Link href="/panel/tours/nuevo">
+              <Plus className="h-4 w-4" /> Crear tour
+            </Link>
           </Button>
         )}
       </div>
       <DataTable
         placeholder="Buscar por título..."
         columns={getColumns(
-          setSelected,
+          openView,
           openEdit,
           handleDelete,
           canWrite,
@@ -128,24 +131,33 @@ const TourList = () => {
         filterColumn="title"
         data={items}
       />
-      <TourDetailDialog
+      <DetailDrawer
         open={selected !== null}
-        onOpenChange={(open) => {
-          if (!open) setSelected(null);
-        }}
-        tour={selected}
-        categories={categories}
-        departures={departures}
-        canWrite={canWrite}
-        onDeparturesChanged={fetchDepartures}
-      />
-      <TourFormDialog
-        key={`${editing?.id ?? "new"}-${formOpen}`}
-        open={formOpen}
-        onOpenChange={setFormOpen}
-        tour={editing}
-        categories={categories}
-      />
+        onClose={closeDetail}
+        title={selected?.title ?? "Detalle del tour"}
+        subtitle={
+          selected
+            ? `${formatPrice(selected.price)} por persona · ${selected.durationDays} ${selected.durationDays === 1 ? "día" : "días"} · ${selected.active ? "Activo" : "Inactivo"}`
+            : undefined
+        }
+        sections={
+          selected ? tourSections(selected, selectedCategory) : []
+        }
+        editHref={
+          selected && canWrite
+            ? `/panel/tours/${selected.id}/editar`
+            : undefined
+        }
+      >
+        {selected && (
+          <TourDepartures
+            tour={selected}
+            departures={departures}
+            canWrite={canWrite}
+            onChanged={fetchDepartures}
+          />
+        )}
+      </DetailDrawer>
       <ConfirmDialog
         open={deleteId !== null}
         onOpenChange={(open) => {

@@ -1,22 +1,24 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 import { Plus } from "lucide-react";
 import { getColumns } from "./column";
-import { BookingDetailDialog } from "./booking-detail-dialog";
+import {
+  BookingPaymentSummary,
+  bookingSections,
+} from "./booking-detail";
 import { BookingSummaryCards } from "./booking-summary-cards";
 import { useSession } from "@/lib/session";
-import { BookingFormDialog } from "./booking-form-dialog";
 import { DataTable } from "@/components/ui/table/data-table";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/confirm-dialog";
+import { DetailDrawer } from "@/components/detail-drawer";
+import { useDetailParam } from "@/hooks/use-detail-param";
 import { useAppDispatch, useAppSelector } from "@/lib/store/hooks";
-import {
-  fetchBookings,
-  removeBooking,
-  resetSave,
-} from "@/lib/store/bookingsSlice";
+import { fetchBookings, removeBooking } from "@/lib/store/bookingsSlice";
 import { fetchTours } from "@/lib/store/toursSlice";
 import { Booking } from "@/services/booking-service";
 import {
@@ -27,6 +29,7 @@ import { toErrorMessage } from "@/lib/api-client";
 
 const BookingList = () => {
   const dispatch = useAppDispatch();
+  const router = useRouter();
   const { canWrite } = useSession();
   const items = useAppSelector((state) => state.bookings.items);
   const listStatus = useAppSelector((state) => state.bookings.listStatus);
@@ -35,9 +38,14 @@ const BookingList = () => {
   const toursStatus = useAppSelector((state) => state.tours.listStatus);
 
   const [departures, setDepartures] = useState<Departure[]>([]);
-  const [selected, setSelected] = useState<Booking | null>(null);
-  const [formOpen, setFormOpen] = useState(false);
-  const [editing, setEditing] = useState<Booking | null>(null);
+  const { verId, openDetail, closeDetail } = useDetailParam();
+  const selected = items.find((item) => item.id === verId) ?? null;
+  const selectedTour = selected
+    ? tours.find((tour) => tour.id === selected.tourId)
+    : undefined;
+  const selectedDeparture = selected?.departureId
+    ? departures.find((item) => item.id === selected.departureId)
+    : undefined;
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
 
@@ -64,16 +72,12 @@ const BookingList = () => {
     };
   }, []);
 
-  const openCreate = () => {
-    dispatch(resetSave());
-    setEditing(null);
-    setFormOpen(true);
+  const openView = (booking: Booking) => {
+    openDetail(booking.id);
   };
 
   const openEdit = (booking: Booking) => {
-    dispatch(resetSave());
-    setEditing(booking);
-    setFormOpen(true);
+    router.push(`/panel/reservas/${booking.id}/editar`);
   };
 
   const handleDelete = (id: string) => {
@@ -117,14 +121,16 @@ const BookingList = () => {
     <>
       <BookingSummaryCards items={items} tours={tours} departures={departures} />
       <div className="flex justify-end">
-        <Button onClick={openCreate}>
-          <Plus className="h-4 w-4" /> Crear reserva
+        <Button asChild>
+          <Link href="/panel/reservas/nuevo">
+            <Plus className="h-4 w-4" /> Crear reserva
+          </Link>
         </Button>
       </div>
       <DataTable
         placeholder="Buscar por usuario..."
         columns={getColumns(
-          setSelected,
+          openView,
           openEdit,
           handleDelete,
           canWrite,
@@ -134,22 +140,42 @@ const BookingList = () => {
         filterColumn="userId"
         data={items}
       />
-      <BookingDetailDialog
+      <DetailDrawer
         open={selected !== null}
-        onOpenChange={(open) => {
-          if (!open) setSelected(null);
-        }}
-        booking={selected}
-        tours={tours}
-        departures={departures}
-      />
-      <BookingFormDialog
-        key={`${editing?.id ?? "new"}-${formOpen}`}
-        open={formOpen}
-        onOpenChange={setFormOpen}
-        booking={editing}
-        tours={tours}
-        departures={departures}
+        onClose={closeDetail}
+        title={
+          selected
+            ? `Reserva de ${selectedTour ? selectedTour.title : "tour eliminado"}`
+            : "Detalle de la reserva"
+        }
+        subtitle={
+          selected
+            ? `${selected.userId} · ${selected.guests} ${selected.guests === 1 ? "persona" : "personas"}`
+            : undefined
+        }
+        lead={
+          selected ? (
+            <BookingPaymentSummary
+              booking={selected}
+              tour={selectedTour}
+              departure={selectedDeparture}
+            />
+          ) : null
+        }
+        sections={
+          selected
+            ? bookingSections({
+                booking: selected,
+                tour: selectedTour,
+                departure: selectedDeparture,
+              })
+            : []
+        }
+        editHref={
+          selected && canWrite
+            ? `/panel/reservas/${selected.id}/editar`
+            : undefined
+        }
       />
       <ConfirmDialog
         open={deleteId !== null}

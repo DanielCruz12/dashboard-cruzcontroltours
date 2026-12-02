@@ -12,12 +12,15 @@ export type Rental = {
   date: string;
   time: string;
   status: RentalStatus;
+  returnDate: string | null;
   customerName: string;
   flightInfo: string | null;
   pickupPlace: string;
   destination: string;
+  driverId: string | null;
   driverName: string | null;
-  vehicle: string | null;
+  vehicleId: string | null;
+  vehicleAlias: string | null;
   notes: string | null;
   createdAt: string;
   updatedAt: string;
@@ -27,12 +30,13 @@ export type RentalInput = {
   date: string;
   time: string;
   status?: RentalStatus;
+  returnDate?: string | null;
   customerName: string;
   flightInfo?: string | null;
   pickupPlace: string;
   destination: string;
-  driverName?: string | null;
-  vehicle?: string | null;
+  driverId?: string | null;
+  vehicleId?: string | null;
   notes?: string | null;
 };
 

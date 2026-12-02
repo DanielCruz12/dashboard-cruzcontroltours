@@ -9,14 +9,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { FormSelect } from "@/components/form";
 import { Protocol } from "@/services/protocol-service";
 import { Tour } from "@/services/tour-service";
 
@@ -68,36 +61,26 @@ export function ProtocolDuplicateDialog({
             )}
           </DialogDescription>
         </DialogHeader>
-        <div className="space-y-1.5">
-          <Label htmlFor="duplicate-tour">Tour de la copia</Label>
-          <Select
-            value={tourId}
-            onValueChange={(value) => {
-              setTourId(value);
-              setError(null);
-            }}
-          >
-            <SelectTrigger
-              id="duplicate-tour"
-              className={error ? "border-red-500" : ""}
-            >
-              <SelectValue placeholder="Selecciona un tour" />
-            </SelectTrigger>
-            <SelectContent>
-              {tours.length === 0 && (
-                <SelectItem value="none" disabled>
-                  Sin tours disponibles
-                </SelectItem>
-              )}
-              {tours.map((tour) => (
-                <SelectItem key={tour.id} value={String(tour.id)}>
-                  {tour.title}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          {error && <p className="text-xs text-red-600">{error}</p>}
-        </div>
+        <FormSelect
+          id="duplicate-tour"
+          label="Tour de la copia"
+          required
+          value={tourId}
+          onValueChange={(value) => {
+            setTourId(value);
+            setError(null);
+          }}
+          placeholder="Selecciona un tour"
+          options={
+            tours.length === 0
+              ? [{ value: "none", label: "Sin tours disponibles", disabled: true }]
+              : tours.map((tour) => ({
+                  value: String(tour.id),
+                  label: tour.title,
+                }))
+          }
+          error={error}
+        />
         <div className="flex justify-end gap-2">
           <Button
             type="button"

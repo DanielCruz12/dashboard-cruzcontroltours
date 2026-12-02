@@ -5,16 +5,21 @@ import toast from "react-hot-toast";
 import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Switch } from "@/components/ui/switch";
+  Field,
+  FormError,
+  FormSelect,
+  FormTextarea,
+  SwitchField,
+  TextInput,
+} from "@/components/form";
+import {
+  hasErrors,
+  isPositiveInt,
+  isPrice,
+  required,
+  useFieldErrors,
+} from "@/lib/validation";
 import { useAppDispatch, useAppSelector } from "@/lib/store/hooks";
 import { createTour, updateTour } from "@/lib/store/toursSlice";
 import { Category } from "@/services/category-service";
@@ -28,8 +33,6 @@ type TourFormProps = {
   onSuccess: () => void;
   onCancel: () => void;
 };
-
-const PRICE_RE = /^\d+(\.\d{1,2})?$/;
 
 type FieldErrors = {
   title?: string;
@@ -76,7 +79,7 @@ export function TourForm({ tour, categories, onSuccess, onCancel }: TourFormProp
   const [reviewCriteria, setReviewCriteria] = useState(
     toLines(tour?.reviewCriteria ?? []),
   );
-  const [errors, setErrors] = useState<FieldErrors>({});
+  const { errors, setErrors, clearError } = useFieldErrors<FieldErrors>();
   const [uploading, setUploading] = useState(false);
 
   const saving = saveStatus === "loading" || uploading;
@@ -93,19 +96,20 @@ export function TourForm({ tour, categories, onSuccess, onCancel }: TourFormProp
     event.preventDefault();
 
     const next: FieldErrors = {};
-    if (!title.trim()) next.title = "El título es requerido.";
-    if (!price.trim()) {
-      next.price = "El precio es requerido.";
-    } else if (!PRICE_RE.test(price.trim()) || Number(price) <= 0) {
-      next.price = "Precio inválido (número positivo, máx. 2 decimales).";
-    }
-    const days = Number(durationDays);
-    if (!Number.isInteger(days) || days < 1) {
-      next.durationDays = "La duración debe ser 1 día o más.";
-    }
+    const titleError = required("El título es requerido.")(title);
+    if (titleError) next.title = titleError;
+    const priceError = price.trim()
+      ? isPrice("Precio inválido (número positivo, máx. 2 decimales).")(price)
+      : "El precio es requerido.";
+    if (priceError) next.price = priceError;
+    const daysError = isPositiveInt("La duración debe ser 1 día o más.")(
+      durationDays,
+    );
+    if (daysError) next.durationDays = daysError;
     setErrors(next);
-    if (Object.keys(next).length > 0) return;
+    if (hasErrors(next)) return;
 
+    const days = Number(durationDays);
     const category = categoryId === "none" ? null : categoryId;
 
     setUploading(true);
@@ -144,82 +148,74 @@ export function TourForm({ tour, categories, onSuccess, onCancel }: TourFormProp
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
-      <div className="space-y-1.5">
-        <Label htmlFor="tour-title">Título</Label>
-        <Input
-          id="tour-title"
-          value={title}
-          onChange={(event) => setTitle(event.target.value)}
-          placeholder="p. ej. Ruta de las Flores"
-          className={errors.title ? "border-red-500" : ""}
+      <TextInput
+        id="tour-title"
+        label="Título"
+        required
+        value={title}
+        onChange={(event) => {
+          setTitle(event.target.value);
+          clearError("title");
+        }}
+        placeholder="p. ej. Ruta de las Flores"
+        error={errors.title}
+      />
+
+      <FormTextarea
+        id="tour-description"
+        label="Descripción (opcional)"
+        value={description}
+        onChange={(event) => setDescription(event.target.value)}
+        placeholder="Qué incluye, a dónde van…"
+        rows={3}
+      />
+
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <TextInput
+          id="tour-price"
+          label="Precio (USD)"
+          required
+          value={price}
+          onChange={(event) => {
+            setPrice(event.target.value);
+            clearError("price");
+          }}
+          placeholder="120.00"
+          inputMode="decimal"
+          error={errors.price}
         />
-        {errors.title && (
-          <p className="text-xs text-red-600">{errors.title}</p>
-        )}
-      </div>
-
-      <div className="space-y-1.5">
-        <Label htmlFor="tour-description">Descripción (opcional)</Label>
-        <Textarea
-          id="tour-description"
-          value={description}
-          onChange={(event) => setDescription(event.target.value)}
-          placeholder="Qué incluye, a dónde van…"
-          rows={3}
+        <TextInput
+          id="tour-duration"
+          label="Duración (días)"
+          required
+          type="number"
+          min={1}
+          step={1}
+          value={durationDays}
+          onChange={(event) => {
+            setDurationDays(event.target.value);
+            clearError("durationDays");
+          }}
+          error={errors.durationDays}
         />
       </div>
 
-      <div className="grid grid-cols-2 gap-4">
-        <div className="space-y-1.5">
-          <Label htmlFor="tour-price">Precio (USD)</Label>
-          <Input
-            id="tour-price"
-            value={price}
-            onChange={(event) => setPrice(event.target.value)}
-            placeholder="120.00"
-            inputMode="decimal"
-            className={errors.price ? "border-red-500" : ""}
-          />
-          {errors.price && (
-            <p className="text-xs text-red-600">{errors.price}</p>
-          )}
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="tour-duration">Duración (días)</Label>
-          <Input
-            id="tour-duration"
-            type="number"
-            min={1}
-            step={1}
-            value={durationDays}
-            onChange={(event) => setDurationDays(event.target.value)}
-            className={errors.durationDays ? "border-red-500" : ""}
-          />
-          {errors.durationDays && (
-            <p className="text-xs text-red-600">{errors.durationDays}</p>
-          )}
-        </div>
-      </div>
+      <FormSelect
+        id="tour-category"
+        label="Categoría (opcional)"
+        value={categoryId}
+        onValueChange={setCategoryId}
+        placeholder="Selecciona una categoría"
+        options={[
+          { value: "none", label: "Ninguna" },
+          ...categories.map((category) => ({
+            value: String(category.id),
+            label: category.name,
+          })),
+        ]}
+      />
 
-      <div className="space-y-1.5">
-        <Label htmlFor="tour-category">Categoría (opcional)</Label>
-        <Select value={categoryId} onValueChange={setCategoryId}>
-          <SelectTrigger id="tour-category">
-            <SelectValue placeholder="Selecciona una categoría" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="none">Ninguna</SelectItem>
-            {categories.map((category) => (
-              <SelectItem key={category.id} value={String(category.id)}>
-                {category.name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
-
-      <div className="space-y-1.5">
-        <Label htmlFor="tour-images">Imágenes</Label>
+      <Field label="Imágenes" htmlFor="tour-images">
         {keptImages.length > 0 && (
           <ul className="space-y-2">
             {keptImages.map((url) => (
@@ -293,10 +289,9 @@ export function TourForm({ tour, categories, onSuccess, onCancel }: TourFormProp
             )
           }
         />
-      </div>
+      </Field>
 
-      <div className="space-y-1.5">
-        <Label htmlFor="tour-videos">Videos</Label>
+      <Field label="Videos" htmlFor="tour-videos">
         {keptVideos.length > 0 && (
           <ul className="space-y-2">
             {keptVideos.map((url) => (
@@ -365,32 +360,25 @@ export function TourForm({ tour, categories, onSuccess, onCancel }: TourFormProp
             )
           }
         />
-      </div>
+      </Field>
 
-      <div className="space-y-1.5">
-        <Label htmlFor="tour-criteria">
-          Criterios de reseña (uno por línea)
-        </Label>
-        <Textarea
-          id="tour-criteria"
-          value={reviewCriteria}
-          onChange={(event) => setReviewCriteria(event.target.value)}
-          placeholder="Guía&#10;Transporte&#10;Comida"
-          rows={3}
-        />
-      </div>
+      <FormTextarea
+        id="tour-criteria"
+        label="Criterios de reseña (uno por línea)"
+        value={reviewCriteria}
+        onChange={(event) => setReviewCriteria(event.target.value)}
+        placeholder="Guía&#10;Transporte&#10;Comida"
+        rows={3}
+      />
 
-      <div className="flex items-center justify-between rounded-md border px-4 py-3">
-        <Label htmlFor="tour-active">Activo</Label>
-        <Switch
-          id="tour-active"
-          ariaLabel="Tour activo"
-          checked={active}
-          onCheckedChange={setActive}
-        />
-      </div>
+      <SwitchField
+        id="tour-active"
+        label="Activo"
+        checked={active}
+        onCheckedChange={setActive}
+      />
 
-      {saveError && <p className="text-sm text-red-600">{saveError}</p>}
+      <FormError message={saveError} />
 
       <div className="flex justify-end gap-2">
         <Button

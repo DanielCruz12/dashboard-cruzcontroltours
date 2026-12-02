@@ -3,7 +3,7 @@
 Contexto acumulado del proyecto para continuar el trabajo sin volver a preguntar.
 **Actualiza este archivo al terminar cada sesión.**
 
-Última actualización: 2026-11-25
+Última actualización: 2026-12-02
 
 ## Stack
 
@@ -74,6 +74,15 @@ npm run lint   # next lint
 - Revisar deps sin uso tras la limpieza (`formik` solo lo usa el login; `yup`, `cmdk`, `embla-carousel`, `recharts`, `react-google-recaptcha`, `react-select` podrían sobrar).
 
 ## Historial de sesiones
+
+### 2026-12-02 — crear/editar en páginas + Ver en drawer + pickers nuevos
+
+1. Crear/editar fuera de modales: páginas nuevas `/panel/tours/[id]/editar`, `/panel/categorias/nuevo`+`/[id]/editar`, `/panel/reservas/nuevo`+`/[id]/editar`, `/panel/clientes/nuevo` (sin editar: no hay update), `/panel/faqs/nuevo`+`/[id]/editar`, `/panel/despachos/nuevo`+`/[id]/editar`, `/panel/usuarios/nuevo`+`/[id]/editar` (blog/protocolos/formularios ya las tenían). Formularios extraídos sin el wrapper Dialog (`category-form`, `customer-form`, `faq-form`, `rental-form`, `user-form`, `booking-form`; tour/post/protocol/review-form ya tenían). Botones "Crear…" ahora `<Link>`, editar con `router.push`, páginas con título + enlace "← Volver" (también unificado en las 7 páginas viejas). Guardado intacto: toast + `onSuccess` → push al listado; error → toast y se queda.
+2. Ver detalle en drawer: nuevo `components/detail-drawer.tsx` (`DetailDrawer`: 480px/100% móvil, fondo blanco, borde-l, `rounded-l-[24px]`, overlay suave, translateX 250ms, respeta `prefers-reduced-motion`, `role="dialog"`, focus trap, Esc + clic overlay, devuelve el foco) + `hooks/use-detail-param.ts` (sincroniza `?ver=ID`: compartible y Atrás). Contenido por módulo en `tour-detail.tsx` (con gestión de salidas), `booking-detail.tsx` (resumen de pago), `post-detail.tsx`, `protocol-detail.tsx` (PDF + duplicar), `form-detail.tsx`; secciones inline en category/customer/faq/user/rental. Borradas las páginas de ver `/panel/blog/[id]` y `/panel/protocolos/[id]` (el duplicar de protocolo ahora abre la copia en `?ver=`).
+3. Pickers de `components/ui` (código dado por el usuario): nuevos `ui/field.tsx` (`FieldTrigger`, `useControllable`, `usePopover`, `panelClass`, iconos) + `ui/date-picker.tsx` + `ui/time-picker.tsx` (añadidos `id`/`required`/`error`/`disabled` para integrarse con los formularios). Los usan customer/rental/departure (con `minuteStep={1}` para no perder minutos). Borrados `form/date-picker.tsx` y `form/time-picker.tsx`; `date-utils.ts` recortado a `toISODate`/`todayISO`.
+4. Borrados: los 6 `*-form-dialog.tsx` migrados, `tour-detail-dialog.tsx`, `booking-detail-dialog.tsx`, `form-detail-dialog.tsx` y `components/view-dialog.tsx`. Se conservan a propósito: `ConfirmDialog` (9 borrados), `DepartureFormDialog` (anidado en el drawer de tours, sin página de salidas), `ProtocolDuplicateDialog` + `DuplicateDialog` de formularios (flujos de duplicar) y `welcome-dialog`.
+5. `tables-verify.tmp.cjs`: mocks nuevos para `next/link`, `next/navigation`, `DetailDrawer` y `useDetailParam` (la entrada `reviews` sigue rota de antes: esos archivos se borraron el 2026-11-23).
+6. Sin verificación (el usuario corre lint/build/tsc/migraciones/tests). Revisado por lectura: imports/exports cruzados, firmas de columnas y rutas.
 
 ### 2026-11-25 (3) — Despachos visible para admin + Favoritos
 

@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import PageContainer from "@/components/layouts/page-container";
 import RequireRole from "@/components/require-role";
 import { Heading } from "@/components/ui/heading";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { ReviewFormForm } from "@/features/review-form/components/form-table/review-form-form";
 import { useAppDispatch } from "@/lib/store/hooks";
@@ -26,9 +26,12 @@ export default function NewFormPage() {
       <PageContainer>
         <div className="flex w-full flex-1 flex-col space-y-4 p-4">
           <div className="flex flex-col items-start gap-2">
-            <Button variant="outline" size="sm" onClick={back}>
-              Volver
-            </Button>
+            <Link
+              href="/panel/formularios"
+              className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+            >
+              ← Volver
+            </Link>
             <Heading
               title="Crear formulario"
               description="Define el tour, el título y las preguntas que verá el visitante."

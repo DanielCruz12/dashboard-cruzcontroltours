@@ -56,6 +56,28 @@ export const getColumns = (
     ),
   },
   {
+    accessorKey: "status",
+    header: ({ column }) => (
+      <DataTableColumnHeader column={column} title="Estado" />
+    ),
+    cell: ({ row }) => (
+      <Badge className={STATUS_STYLES[row.original.status]}>
+        {STATUS_LABELS[row.original.status]}
+      </Badge>
+    ),
+  },
+  {
+    accessorKey: "returnDate",
+    header: ({ column }) => (
+      <DataTableColumnHeader column={column} title="Retorno" />
+    ),
+    cell: ({ row }) => (
+      <span className="whitespace-nowrap">
+        {row.original.returnDate ?? "—"}
+      </span>
+    ),
+  },
+  {
     accessorKey: "customerName",
     header: ({ column }) => (
       <DataTableColumnHeader column={column} title="Cliente" />
@@ -65,14 +87,12 @@ export const getColumns = (
     ),
   },
   {
-    accessorKey: "status",
+    accessorKey: "flightInfo",
     header: ({ column }) => (
-      <DataTableColumnHeader column={column} title="Estado" />
+      <DataTableColumnHeader column={column} title="Vuelo" />
     ),
     cell: ({ row }) => (
-      <Badge className={STATUS_STYLES[row.original.status]}>
-        {STATUS_LABELS[row.original.status]}
-      </Badge>
+      <div className="max-w-45 truncate">{row.original.flightInfo ?? "—"}</div>
     ),
   },
   {
@@ -91,6 +111,26 @@ export const getColumns = (
     ),
     cell: ({ row }) => (
       <div className="max-w-45 truncate">{row.original.destination}</div>
+    ),
+  },
+  {
+    accessorKey: "driverName",
+    header: ({ column }) => (
+      <DataTableColumnHeader column={column} title="Conductor" />
+    ),
+    cell: ({ row }) => (
+      <div className="max-w-45 truncate">{row.original.driverName ?? "—"}</div>
+    ),
+  },
+  {
+    accessorKey: "vehicleAlias",
+    header: ({ column }) => (
+      <DataTableColumnHeader column={column} title="Vehículo" />
+    ),
+    cell: ({ row }) => (
+      <div className="max-w-45 truncate">
+        {row.original.vehicleAlias ?? "—"}
+      </div>
     ),
   },
   {

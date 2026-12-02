@@ -3,9 +3,8 @@
 import { useState } from "react";
 import { Formik, Form, Field } from "formik";
 import * as Yup from "yup";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
+import { TextInput } from "@/components/form";
 import { EyeIcon, EyeOffIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
@@ -45,56 +44,55 @@ export default function LoginForm() {
     >
       {({ errors, touched, isSubmitting }) => (
         <Form className="w-full max-w-md space-y-6 mx-auto px-4">
-          <div>
-            <Label htmlFor="email" className="text-sm font-medium">
-              Usuario
-            </Label>
-            <Field
-              as={Input}
-              id="email"
-              name="email"
-              type="email"
-              placeholder="Nombre de usuario"
-              className={`mt-1 ${
-                errors.email && touched.email ? "border-red-500" : ""
-              }`}
-            />
-            {errors.email && touched.email && (
-              <div className="text-red-500 text-xs mt-1">{errors.email}</div>
+          <Field name="email">
+            {({ field }: { field: { name: string; value: string; onChange: (event: React.ChangeEvent<HTMLInputElement>) => void; onBlur: (event: React.FocusEvent<HTMLInputElement>) => void } }) => (
+              <TextInput
+                id="email"
+                label="Usuario"
+                required
+                type="email"
+                placeholder="Nombre de usuario"
+                error={
+                  errors.email && touched.email ? errors.email : undefined
+                }
+                {...field}
+              />
             )}
-          </div>
+          </Field>
 
-          <div>
-            <Label htmlFor="password" className="text-sm font-medium">
-              Contraseña
-            </Label>
-            <div className="relative mt-1">
-              <Field
-                as={Input}
+          <Field name="password">
+            {({ field }: { field: { name: string; value: string; onChange: (event: React.ChangeEvent<HTMLInputElement>) => void; onBlur: (event: React.FocusEvent<HTMLInputElement>) => void } }) => (
+              <TextInput
                 id="password"
-                name="password"
+                label="Contraseña"
+                required
                 type={showPassword ? "text" : "password"}
                 placeholder="Ingrese la contraseña"
-                className={
-                  errors.password && touched.password ? "border-red-500" : ""
+                error={
+                  errors.password && touched.password
+                    ? errors.password
+                    : undefined
                 }
+                endAdornment={
+                  <button
+                    type="button"
+                    aria-label={
+                      showPassword ? "Ocultar contraseña" : "Mostrar contraseña"
+                    }
+                    className="transition-colors hover:text-foreground"
+                    onClick={() => setShowPassword(!showPassword)}
+                  >
+                    {showPassword ? (
+                      <EyeOffIcon size={18} />
+                    ) : (
+                      <EyeIcon size={18} />
+                    )}
+                  </button>
+                }
+                {...field}
               />
-              <button
-                type="button"
-                className="absolute right-3 top-1/2 transform -translate-y-1/2 text-muted-foreground hover:text-foreground"
-                onClick={() => setShowPassword(!showPassword)}
-              >
-                {showPassword ? (
-                  <EyeOffIcon size={20} />
-                ) : (
-                  <EyeIcon size={20} />
-                )}
-              </button>
-            </div>
-            {errors.password && touched.password && (
-              <div className="text-red-500 text-xs mt-1">{errors.password}</div>
             )}
-          </div>
+          </Field>
 
           <Button
             type="submit"

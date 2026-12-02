@@ -36,28 +36,35 @@ export function StatCard({
 }: StatCardProps) {
   return (
     <Card>
-      <div className="p-5">
-        <div className="flex items-center gap-3">
+      <div className="p-3 sm:p-4">
+        <div className="flex items-center gap-2">
           <span
             className={cn(
-              "flex h-9 w-9 shrink-0 items-center justify-center rounded-lg",
+              "flex h-7 w-7 shrink-0 items-center justify-center rounded-lg sm:h-8 sm:w-8",
               TONE_ICON[tone],
             )}
           >
-            <Icon className="h-4 w-4" />
+            <Icon className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
           </span>
-          <p className="text-sm text-muted-foreground">{label}</p>
+          <p className="truncate text-xs text-muted-foreground sm:text-sm">
+            {label}
+          </p>
         </div>
         <p
           className={cn(
-            "mt-3 text-2xl font-medium tracking-tight",
+            "mt-2 break-words text-lg font-medium tracking-tight tabular-nums sm:text-xl",
             TONE_VALUE[tone],
           )}
         >
           {value}
         </p>
         {hint ? (
-          <p className="mt-1 text-xs text-muted-foreground">{hint}</p>
+          <p
+            className="mt-0.5 truncate text-[11px] text-muted-foreground sm:text-xs"
+            title={hint}
+          >
+            {hint}
+          </p>
         ) : null}
       </div>
     </Card>

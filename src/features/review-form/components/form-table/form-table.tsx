@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 import {
@@ -31,11 +32,13 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { FormDetailDialog } from "./form-detail-dialog";
+import { FormDetailQuestions, formSections } from "./form-detail";
 import { DuplicateDialog } from "./duplicate-dialog";
 import { ConfirmDialog } from "@/components/confirm-dialog";
+import { DetailDrawer } from "@/components/detail-drawer";
+import { useDetailParam } from "@/hooks/use-detail-param";
 import { useAppDispatch, useAppSelector } from "@/lib/store/hooks";
-import { fetchForms, removeForm, resetSave } from "@/lib/store/reviewFormsSlice";
+import { fetchForms, removeForm } from "@/lib/store/reviewFormsSlice";
 import {
   copyText,
   reviewLinkFor,
@@ -54,7 +57,8 @@ const FormList = () => {
   const listStatus = useAppSelector((state) => state.reviewForms.listStatus);
   const listError = useAppSelector((state) => state.reviewForms.listError);
 
-  const [selected, setSelected] = useState<ReviewFormListItem | null>(null);
+  const { verId, openDetail, closeDetail } = useDetailParam();
+  const selected = items.find((item) => item.id === verId) ?? null;
   const [duplicating, setDuplicating] = useState<ReviewFormListItem | null>(
     null,
   );
@@ -79,13 +83,11 @@ const FormList = () => {
   const safePage = Math.min(page, totalPages - 1);
   const paged = filtered.slice(safePage * PAGE_SIZE, safePage * PAGE_SIZE + PAGE_SIZE);
 
-  const openCreate = () => {
-    dispatch(resetSave());
-    router.push("/panel/formularios/nuevo");
+  const openView = (form: ReviewFormListItem) => {
+    openDetail(form.id);
   };
 
   const openEdit = (form: ReviewFormListItem) => {
-    dispatch(resetSave());
     router.push(`/panel/formularios/${form.id}/editar`);
   };
 
@@ -150,8 +152,10 @@ const FormList = () => {
           className="max-w-sm"
         />
         {canWrite && (
-          <Button onClick={openCreate}>
-            <Plus className="h-4 w-4" /> Crear formulario
+          <Button asChild>
+            <Link href="/panel/formularios/nuevo">
+              <Plus className="h-4 w-4" /> Crear formulario
+            </Link>
           </Button>
         )}
       </div>
@@ -225,7 +229,7 @@ const FormList = () => {
                       <DropdownMenuContent align="end">
                         <DropdownMenuItem
                           className="cursor-pointer"
-                          onClick={() => setSelected(form)}
+                          onClick={() => openView(form)}
                         >
                           <Eye className="w-4 h-4" /> Ver formulario
                         </DropdownMenuItem>
@@ -294,13 +298,20 @@ const FormList = () => {
         </div>
       </div>
 
-      <FormDetailDialog
+      <DetailDrawer
         open={selected !== null}
-        onOpenChange={(open) => {
-          if (!open) setSelected(null);
-        }}
-        form={selected}
-      />
+        onClose={closeDetail}
+        title={selected?.title ?? "Detalle del formulario"}
+        subtitle="Información y preguntas del formulario de reseñas."
+        sections={selected ? formSections(selected) : []}
+        editHref={
+          selected && canWrite
+            ? `/panel/formularios/${selected.id}/editar`
+            : undefined
+        }
+      >
+        {selected && <FormDetailQuestions form={selected} />}
+      </DetailDrawer>
       <DuplicateDialog
         key={`${duplicating?.id ?? "none"}-${duplicating !== null}`}
         open={duplicating !== null}

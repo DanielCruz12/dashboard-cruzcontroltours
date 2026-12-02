@@ -11,15 +11,13 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { FormSelect, TextInput } from "@/components/form";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+  hasErrors,
+  required,
+  requiredSelect,
+  useFieldErrors,
+} from "@/lib/validation";
 import { useAppDispatch, useAppSelector } from "@/lib/store/hooks";
 import { fetchTours } from "@/lib/store/toursSlice";
 import { fetchForms } from "@/lib/store/reviewFormsSlice";
@@ -50,7 +48,10 @@ export function DuplicateDialog({
   const [title, setTitle] = useState(
     form ? `Copia de ${form.title}` : "",
   );
-  const [error, setError] = useState<string | null>(null);
+  const { errors, setErrors, clearError } = useFieldErrors<{
+    tourId?: string;
+    title?: string;
+  }>();
   const [conflict, setConflict] = useState<string | null>(null);
   const [newToken, setNewToken] = useState<string | null>(null);
   const [working, setWorking] = useState(false);
@@ -62,15 +63,13 @@ export function DuplicateDialog({
   if (!form) return null;
 
   const runDuplicate = async (deactivateExisting: boolean) => {
-    if (!tourId) {
-      setError("Elige el tour destino.");
-      return;
-    }
-    if (!title.trim()) {
-      setError("El título es requerido.");
-      return;
-    }
-    setError(null);
+    const next: { tourId?: string; title?: string } = {};
+    const tourError = requiredSelect("Elige el tour destino.")(tourId);
+    if (tourError) next.tourId = tourError;
+    const titleError = required("El título es requerido.")(title);
+    if (titleError) next.title = titleError;
+    setErrors(next);
+    if (hasErrors(next)) return;
     setWorking(true);
     try {
       const created = await duplicateForm(form.id, {
@@ -143,33 +142,35 @@ export function DuplicateDialog({
           </div>
         ) : (
           <div className="space-y-4">
-            <div className="space-y-1.5">
-              <Label htmlFor="dup-tour">Tour destino</Label>
-              <Select value={tourId} onValueChange={setTourId}>
-                <SelectTrigger id="dup-tour">
-                  <SelectValue placeholder="Elige un tour" />
-                </SelectTrigger>
-                <SelectContent>
-                  {tours.map((tour) => (
-                    <SelectItem key={tour.id} value={String(tour.id)}>
-                      {tour.title}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
+            <FormSelect
+              id="dup-tour"
+              label="Tour destino"
+              required
+              value={tourId}
+              onValueChange={(value) => {
+                setTourId(value);
+                clearError("tourId");
+              }}
+              placeholder="Elige un tour"
+              options={tours.map((tour) => ({
+                value: String(tour.id),
+                label: tour.title,
+              }))}
+              error={errors.tourId}
+            />
 
-            <div className="space-y-1.5">
-              <Label htmlFor="dup-title">Título</Label>
-              <Input
-                id="dup-title"
-                value={title}
-                onChange={(event) => setTitle(event.target.value)}
-                placeholder={`Copia de ${form.title}`}
-              />
-            </div>
-
-            {error && <p className="text-sm text-red-600">{error}</p>}
+            <TextInput
+              id="dup-title"
+              label="Título"
+              required
+              value={title}
+              onChange={(event) => {
+                setTitle(event.target.value);
+                clearError("title");
+              }}
+              placeholder={`Copia de ${form.title}`}
+              error={errors.title}
+            />
 
             {conflict && (
               <div className="space-y-3 rounded-md border border-amber-300 bg-amber-50 p-4">

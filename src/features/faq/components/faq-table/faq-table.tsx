@@ -1,41 +1,52 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 import { Plus } from "lucide-react";
 import { getColumns } from "./column";
 import { useSession } from "@/lib/session";
-import { FaqFormDialog } from "./faq-form-dialog";
 import { DataTable } from "@/components/ui/table/data-table";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/confirm-dialog";
-import { ViewDialog, ViewField } from "@/components/view-dialog";
+import {
+  DetailDrawer,
+  type DetailSection,
+} from "@/components/detail-drawer";
+import { useDetailParam } from "@/hooks/use-detail-param";
 import { useAppDispatch, useAppSelector } from "@/lib/store/hooks";
-import { fetchFaqs, removeFaq, resetSave } from "@/lib/store/faqsSlice";
+import { fetchFaqs, removeFaq } from "@/lib/store/faqsSlice";
 import { Faq } from "@/services/faq-service";
 import { toErrorMessage } from "@/lib/api-client";
 
-const faqFields: ViewField[] = [
-  { key: "id", label: "ID" },
-  { key: "question", label: "Pregunta" },
-  { key: "answer", label: "Respuesta" },
-  {
-    key: "active",
-    label: "Estado",
-    format: (value) => (value ? "Activo" : "Inactivo"),
-  },
-];
+function faqSections(faq: Faq): DetailSection[] {
+  return [
+    {
+      title: "Datos",
+      rows: [
+        { label: "ID", value: faq.id },
+        { label: "Pregunta", value: faq.question },
+        { label: "Respuesta", value: faq.answer },
+        {
+          label: "Estado",
+          value: faq.active ? "Activo" : "Inactivo",
+        },
+      ],
+    },
+  ];
+}
 
 const FaqList = () => {
   const dispatch = useAppDispatch();
+  const router = useRouter();
   const { canWrite } = useSession();
   const items = useAppSelector((state) => state.faqs.items);
   const listStatus = useAppSelector((state) => state.faqs.listStatus);
   const listError = useAppSelector((state) => state.faqs.listError);
 
-  const [selected, setSelected] = useState<Faq | null>(null);
-  const [formOpen, setFormOpen] = useState(false);
-  const [editing, setEditing] = useState<Faq | null>(null);
+  const { verId, openDetail, closeDetail } = useDetailParam();
+  const selected = items.find((item) => item.id === verId) ?? null;
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
 
@@ -45,16 +56,12 @@ const FaqList = () => {
     }
   }, [dispatch, listStatus]);
 
-  const openCreate = () => {
-    dispatch(resetSave());
-    setEditing(null);
-    setFormOpen(true);
+  const openView = (faq: Faq) => {
+    openDetail(faq.id);
   };
 
   const openEdit = (faq: Faq) => {
-    dispatch(resetSave());
-    setEditing(faq);
-    setFormOpen(true);
+    router.push(`/panel/faqs/${faq.id}/editar`);
   };
 
   const handleDelete = (id: string) => {
@@ -98,32 +105,28 @@ const FaqList = () => {
     <>
       {canWrite && (
         <div className="flex justify-end">
-          <Button onClick={openCreate}>
-            <Plus className="h-4 w-4" /> Crear pregunta
+          <Button asChild>
+            <Link href="/panel/faqs/nuevo">
+              <Plus className="h-4 w-4" /> Crear pregunta
+            </Link>
           </Button>
         </div>
       )}
       <DataTable
         placeholder="Buscar por pregunta..."
-        columns={getColumns(setSelected, openEdit, handleDelete, canWrite)}
+        columns={getColumns(openView, openEdit, handleDelete, canWrite)}
         filterColumn="question"
         data={items}
       />
-      <ViewDialog
+      <DetailDrawer
         open={selected !== null}
-        onOpenChange={(open) => {
-          if (!open) setSelected(null);
-        }}
+        onClose={closeDetail}
         title="Detalle de la pregunta"
-        description="Información completa de la pregunta frecuente."
-        data={selected}
-        fields={faqFields}
-      />
-      <FaqFormDialog
-        key={`${editing?.id ?? "new"}-${formOpen}`}
-        open={formOpen}
-        onOpenChange={setFormOpen}
-        faq={editing}
+        subtitle="Información completa de la pregunta frecuente."
+        sections={selected ? faqSections(selected) : []}
+        editHref={
+          selected && canWrite ? `/panel/faqs/${selected.id}/editar` : undefined
+        }
       />
       <ConfirmDialog
         open={deleteId !== null}

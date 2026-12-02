@@ -1,46 +1,63 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import toast from "react-hot-toast";
 import moment from "moment";
 import "moment/locale/es";
 import { Plus } from "lucide-react";
 import { getColumns } from "./column";
-import { CustomerFormDialog } from "./customer-form-dialog";
 import { useSession } from "@/lib/session";
 import { DataTable } from "@/components/ui/table/data-table";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/confirm-dialog";
-import { ViewDialog, ViewField } from "@/components/view-dialog";
-import { useAppDispatch, useAppSelector } from "@/lib/store/hooks";
 import {
-  fetchCustomers,
-  removeCustomer,
-  resetSave,
-} from "@/lib/store/customersSlice";
+  DetailDrawer,
+  type DetailSection,
+} from "@/components/detail-drawer";
+import { useDetailParam } from "@/hooks/use-detail-param";
+import { useAppDispatch, useAppSelector } from "@/lib/store/hooks";
+import { fetchCustomers, removeCustomer } from "@/lib/store/customersSlice";
 import { Customer } from "@/services/customer-service";
 import { toErrorMessage } from "@/lib/api-client";
 
-const customerFields: ViewField[] = [
-  { key: "id", label: "ID" },
-  { key: "nombre", label: "Nombre" },
-  { key: "telefono", label: "Teléfono" },
-  { key: "telefonoSecundario", label: "Teléfono secundario" },
-  {
-    key: "fechaNacimiento",
-    label: "Fecha de nacimiento",
-    format: (value) => {
-      if (!value) return "—";
-      const parsed = moment(value as string, "YYYY-MM-DD", true);
-      return parsed.isValid()
-        ? parsed.locale("es").format("LL")
-        : String(value);
+function formatBirthdate(value: string | null): string {
+  if (!value) return "—";
+  const parsed = moment(value, "YYYY-MM-DD", true);
+  return parsed.isValid() ? parsed.locale("es").format("LL") : value;
+}
+
+function customerSections(customer: Customer): DetailSection[] {
+  return [
+    {
+      title: "Contacto",
+      rows: [
+        { label: "Nombre", value: customer.nombre },
+        { label: "Teléfono", value: customer.telefono },
+        {
+          label: "Teléfono secundario",
+          value: customer.telefonoSecundario || "—",
+        },
+        { label: "Correo", value: customer.correo },
+        {
+          label: "Fecha de nacimiento",
+          value: formatBirthdate(customer.fechaNacimiento),
+        },
+      ],
     },
-  },
-  { key: "correo", label: "Correo" },
-  { key: "mensaje", label: "Mensaje" },
-  { key: "createdAt", label: "Recibido" },
-];
+    {
+      title: "Mensaje",
+      rows: [
+        { label: "Mensaje", value: customer.mensaje || "—" },
+        {
+          label: "Recibido",
+          value: moment(customer.createdAt).locale("es").format("LLL"),
+        },
+        { label: "ID", value: customer.id },
+      ],
+    },
+  ];
+}
 
 const CustomerList = () => {
   const dispatch = useAppDispatch();
@@ -48,8 +65,9 @@ const CustomerList = () => {
   const items = useAppSelector((state) => state.customers.items);
   const listStatus = useAppSelector((state) => state.customers.listStatus);
   const listError = useAppSelector((state) => state.customers.listError);
-  const [selected, setSelected] = useState<Customer | null>(null);
-  const [formOpen, setFormOpen] = useState(false);
+
+  const { verId, openDetail, closeDetail } = useDetailParam();
+  const selected = items.find((item) => item.id === verId) ?? null;
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
 
@@ -59,9 +77,8 @@ const CustomerList = () => {
     }
   }, [dispatch, listStatus]);
 
-  const openCreate = () => {
-    dispatch(resetSave());
-    setFormOpen(true);
+  const openView = (customer: Customer) => {
+    openDetail(customer.id);
   };
 
   const handleDelete = (id: string) => {
@@ -104,30 +121,24 @@ const CustomerList = () => {
   return (
     <>
       <div className="flex justify-end">
-        <Button onClick={openCreate}>
-          <Plus className="h-4 w-4" /> Crear cliente
+        <Button asChild>
+          <Link href="/panel/clientes/nuevo">
+            <Plus className="h-4 w-4" /> Crear cliente
+          </Link>
         </Button>
       </div>
       <DataTable
         placeholder="Buscar por nombre..."
-        columns={getColumns(handleDelete, setSelected, canWrite)}
+        columns={getColumns(handleDelete, openView, canWrite)}
         filterColumn="nombre"
         data={items}
       />
-      <CustomerFormDialog
-        key={`new-${formOpen}`}
-        open={formOpen}
-        onOpenChange={setFormOpen}
-      />
-      <ViewDialog
+      <DetailDrawer
         open={selected !== null}
-        onOpenChange={(open) => {
-          if (!open) setSelected(null);
-        }}
-        title="Detalle del cliente"
-        description="Información completa del mensaje de contacto."
-        data={selected}
-        fields={customerFields}
+        onClose={closeDetail}
+        title={selected?.nombre ?? "Detalle del cliente"}
+        subtitle="Información completa del mensaje de contacto."
+        sections={selected ? customerSections(selected) : []}
       />
       <ConfirmDialog
         open={deleteId !== null}

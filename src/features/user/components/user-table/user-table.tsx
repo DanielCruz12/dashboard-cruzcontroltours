@@ -1,46 +1,65 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
+import moment from "moment";
+import "moment/locale/es";
 import { Plus } from "lucide-react";
 import { getColumns, ROLE_LABELS } from "./column";
-import { UserFormDialog } from "./user-form-dialog";
 import { DataTable } from "@/components/ui/table/data-table";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/confirm-dialog";
-import { ViewDialog, ViewField } from "@/components/view-dialog";
+import {
+  DetailDrawer,
+  type DetailSection,
+} from "@/components/detail-drawer";
+import { useDetailParam } from "@/hooks/use-detail-param";
 import { useAppDispatch, useAppSelector } from "@/lib/store/hooks";
-import { fetchUsers, removeUser, resetSave } from "@/lib/store/usersSlice";
+import { fetchUsers, removeUser } from "@/lib/store/usersSlice";
 import { PanelUser } from "@/services/user-service";
 import { toErrorMessage } from "@/lib/api-client";
 
-const userFields: ViewField[] = [
-  { key: "id", label: "ID" },
-  { key: "name", label: "Nombre" },
-  { key: "email", label: "Correo" },
-  {
-    key: "role",
-    label: "Rol",
-    format: (value) =>
-      ROLE_LABELS[value as PanelUser["role"]] ?? String(value),
-  },
-  {
-    key: "active",
-    label: "Estado",
-    format: (value) => (value ? "Activo" : "Inactivo"),
-  },
-  { key: "createdAt", label: "Creado" },
-];
+function userSections(user: PanelUser): DetailSection[] {
+  return [
+    {
+      title: "Datos",
+      rows: [
+        { label: "ID", value: user.id },
+        { label: "Nombre", value: user.name },
+        { label: "Correo", value: user.email },
+        {
+          label: "Rol",
+          value: ROLE_LABELS[user.role] ?? String(user.role),
+        },
+        {
+          label: "Estado",
+          value: user.active ? "Activo" : "Inactivo",
+        },
+      ],
+    },
+    {
+      title: "Registro",
+      rows: [
+        {
+          label: "Creado",
+          value: moment(user.createdAt).locale("es").format("LLL"),
+        },
+      ],
+    },
+  ];
+}
 
 const UserList = () => {
   const dispatch = useAppDispatch();
+  const router = useRouter();
   const items = useAppSelector((state) => state.users.items);
   const listStatus = useAppSelector((state) => state.users.listStatus);
   const listError = useAppSelector((state) => state.users.listError);
 
-  const [selected, setSelected] = useState<PanelUser | null>(null);
-  const [formOpen, setFormOpen] = useState(false);
-  const [editing, setEditing] = useState<PanelUser | null>(null);
+  const { verId, openDetail, closeDetail } = useDetailParam();
+  const selected = items.find((item) => item.id === verId) ?? null;
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
 
@@ -50,16 +69,12 @@ const UserList = () => {
     }
   }, [dispatch, listStatus]);
 
-  const openCreate = () => {
-    dispatch(resetSave());
-    setEditing(null);
-    setFormOpen(true);
+  const openView = (user: PanelUser) => {
+    openDetail(user.id);
   };
 
   const openEdit = (user: PanelUser) => {
-    dispatch(resetSave());
-    setEditing(user);
-    setFormOpen(true);
+    router.push(`/panel/usuarios/${user.id}/editar`);
   };
 
   const handleDelete = (id: string) => {
@@ -99,34 +114,33 @@ const UserList = () => {
     );
   }
 
+  const canEditSelected =
+    selected !== null && selected.role !== "superadmin";
+
   return (
     <>
       <div className="flex justify-end">
-        <Button onClick={openCreate}>
-          <Plus className="h-4 w-4" /> Crear usuario
+        <Button asChild>
+          <Link href="/panel/usuarios/nuevo">
+            <Plus className="h-4 w-4" /> Crear usuario
+          </Link>
         </Button>
       </div>
       <DataTable
         placeholder="Buscar por nombre..."
-        columns={getColumns(setSelected, openEdit, handleDelete)}
+        columns={getColumns(openView, openEdit, handleDelete)}
         filterColumn="name"
         data={items}
       />
-      <ViewDialog
+      <DetailDrawer
         open={selected !== null}
-        onOpenChange={(open) => {
-          if (!open) setSelected(null);
-        }}
-        title="Detalle del usuario"
-        description="Información completa del usuario."
-        data={selected}
-        fields={userFields}
-      />
-      <UserFormDialog
-        key={`${editing?.id ?? "new"}-${formOpen}`}
-        open={formOpen}
-        onOpenChange={setFormOpen}
-        user={editing}
+        onClose={closeDetail}
+        title={selected?.name ?? "Detalle del usuario"}
+        subtitle="Información completa del usuario."
+        sections={selected ? userSections(selected) : []}
+        editHref={
+          canEditSelected ? `/panel/usuarios/${selected.id}/editar` : undefined
+        }
       />
       <ConfirmDialog
         open={deleteId !== null}

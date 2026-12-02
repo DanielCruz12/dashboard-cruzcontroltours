@@ -1,10 +1,13 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import moment from "moment";
+import "moment/locale/es";
 import { Plus } from "lucide-react";
 import { getColumns, STATUS_LABELS } from "./column";
 import { RentalSummaryCards } from "./rental-summary-cards";
-import { RentalFormDialog } from "./rental-form-dialog";
 import { DataTable } from "@/components/ui/table/data-table";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -16,9 +19,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { ViewDialog, ViewField } from "@/components/view-dialog";
+import {
+  DetailDrawer,
+  type DetailSection,
+} from "@/components/detail-drawer";
+import { useDetailParam } from "@/hooks/use-detail-param";
 import { useAppDispatch, useAppSelector } from "@/lib/store/hooks";
-import { fetchRentals, resetSave } from "@/lib/store/rentalsSlice";
+import { fetchRentals } from "@/lib/store/rentalsSlice";
 import { Rental, RentalStatus } from "@/services/rental-service";
 
 const ALL = "all";
@@ -31,30 +38,71 @@ const STATUSES: RentalStatus[] = [
   "cancelled",
 ];
 
-const rentalFields: ViewField[] = [
-  { key: "date", label: "Fecha" },
-  { key: "time", label: "Hora" },
-  { key: "status", label: "Estado" },
-  { key: "customerName", label: "Cliente" },
-  { key: "flightInfo", label: "Vuelo" },
-  { key: "pickupPlace", label: "Recogida" },
-  { key: "destination", label: "Destino" },
-  { key: "driverName", label: "Conductor" },
-  { key: "vehicle", label: "Vehículo" },
-  { key: "notes", label: "Notas" },
-  { key: "createdAt", label: "Creado" },
-  { key: "updatedAt", label: "Actualizado" },
-];
+function rentalSections(rental: Rental): DetailSection[] {
+  return [
+    {
+      title: "Viaje",
+      rows: [
+        {
+          label: "Fecha",
+          value:
+            moment(rental.date, "YYYY-MM-DD", true).isValid()
+              ? moment(rental.date, "YYYY-MM-DD").locale("es").format("LL")
+              : rental.date,
+        },
+        { label: "Hora", value: rental.time.slice(0, 5) },
+        {
+          label: "Estado",
+          value: STATUS_LABELS[rental.status],
+        },
+        {
+          label: "Retorno",
+          value:
+            rental.returnDate &&
+            moment(rental.returnDate, "YYYY-MM-DD", true).isValid()
+              ? moment(rental.returnDate, "YYYY-MM-DD").locale("es").format("LL")
+              : (rental.returnDate ?? "—"),
+        },
+        { label: "Recogida", value: rental.pickupPlace },
+        { label: "Destino", value: rental.destination },
+      ],
+    },
+    {
+      title: "Cliente y servicio",
+      rows: [
+        { label: "Cliente", value: rental.customerName },
+        { label: "Vuelo", value: rental.flightInfo || "—" },
+        { label: "Conductor", value: rental.driverName || "—" },
+        { label: "Vehículo", value: rental.vehicleAlias || "—" },
+        { label: "Notas", value: rental.notes || "—" },
+      ],
+    },
+    {
+      title: "Registro",
+      rows: [
+        {
+          label: "Creado",
+          value: moment(rental.createdAt).locale("es").format("LLL"),
+        },
+        {
+          label: "Actualizado",
+          value: moment(rental.updatedAt).locale("es").format("LLL"),
+        },
+        { label: "ID", value: rental.id },
+      ],
+    },
+  ];
+}
 
 const RentalList = () => {
   const dispatch = useAppDispatch();
+  const router = useRouter();
   const items = useAppSelector((state) => state.rentals.items);
   const listStatus = useAppSelector((state) => state.rentals.listStatus);
   const listError = useAppSelector((state) => state.rentals.listError);
 
-  const [selected, setSelected] = useState<Rental | null>(null);
-  const [formOpen, setFormOpen] = useState(false);
-  const [editing, setEditing] = useState<Rental | null>(null);
+  const { verId, openDetail, closeDetail } = useDetailParam();
+  const selected = items.find((item) => item.id === verId) ?? null;
   const [dateFilter, setDateFilter] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>(ALL);
 
@@ -74,16 +122,12 @@ const RentalList = () => {
 
   const hasFilters = dateFilter !== "" || statusFilter !== ALL;
 
-  const openCreate = () => {
-    dispatch(resetSave());
-    setEditing(null);
-    setFormOpen(true);
+  const openView = (rental: Rental) => {
+    openDetail(rental.id);
   };
 
   const openEdit = (rental: Rental) => {
-    dispatch(resetSave());
-    setEditing(rental);
-    setFormOpen(true);
+    router.push(`/panel/despachos/${rental.id}/editar`);
   };
 
   if (listStatus === "loading" || listStatus === "idle") {
@@ -149,31 +193,31 @@ const RentalList = () => {
             </Button>
           )}
         </div>
-        <Button onClick={openCreate}>
-          <Plus className="h-4 w-4" /> Crear despacho
+        <Button asChild>
+          <Link href="/panel/despachos/nuevo">
+            <Plus className="h-4 w-4" /> Crear despacho
+          </Link>
         </Button>
       </div>
       <DataTable
         placeholder="Buscar por cliente..."
-        columns={getColumns(setSelected, openEdit)}
+        columns={getColumns(openView, openEdit)}
         filterColumn="customerName"
         data={filtered}
       />
-      <ViewDialog
+      <DetailDrawer
         open={selected !== null}
-        onOpenChange={(open) => {
-          if (!open) setSelected(null);
-        }}
-        title="Detalle del despacho"
-        description="Información completa del despacho."
-        data={selected}
-        fields={rentalFields}
-      />
-      <RentalFormDialog
-        key={`${editing?.id ?? "new"}-${formOpen}`}
-        open={formOpen}
-        onOpenChange={setFormOpen}
-        rental={editing}
+        onClose={closeDetail}
+        title={
+          selected
+            ? `Despacho de ${selected.customerName}`
+            : "Detalle del despacho"
+        }
+        subtitle="Información completa del despacho."
+        sections={selected ? rentalSections(selected) : []}
+        editHref={
+          selected ? `/panel/despachos/${selected.id}/editar` : undefined
+        }
       />
     </>
   );

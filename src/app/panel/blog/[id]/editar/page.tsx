@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import PageContainer from "@/components/layouts/page-container";
 import RequireRole from "@/components/require-role";
@@ -59,9 +60,12 @@ export default function EditPostPage() {
       <PageContainer>
         <div className="flex w-full flex-1 flex-col space-y-4 p-4">
           <div className="flex flex-col items-start gap-2">
-            <Button variant="outline" size="sm" onClick={back}>
-              Volver
-            </Button>
+            <Link
+              href="/panel/blog"
+              className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+            >
+              ← Volver
+            </Link>
             <Heading
               title="Editar artículo"
               description="Modifica los datos del artículo y guarda los cambios."

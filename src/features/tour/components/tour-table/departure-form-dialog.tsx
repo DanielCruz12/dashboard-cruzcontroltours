@@ -10,15 +10,17 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import DatePicker from "@/components/ui/date-picker";
+import TimePicker from "@/components/ui/time-picker";
+import { FormSelect, TextInput } from "@/components/form";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+  hasErrors,
+  isDateString,
+  isPositiveInt,
+  isPrice,
+  isTimeString,
+  useFieldErrors,
+} from "@/lib/validation";
 import {
   createDeparture,
   DEPARTURE_STATUS_LABEL,
@@ -36,10 +38,6 @@ type DepartureFormDialogProps = {
   departure: Departure | null;
   onSaved: () => void;
 };
-
-const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
-const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
-const PRICE_RE = /^\d+(\.\d{1,2})?$/;
 
 type FieldErrors = {
   startDate?: string;
@@ -72,11 +70,12 @@ export function DepartureFormDialog({
   const [status, setStatus] = useState<DepartureStatus>(
     departure?.status ?? "open",
   );
-  const [errors, setErrors] = useState<FieldErrors>({});
+  const { errors, setErrors, clearError } = useFieldErrors<FieldErrors>();
   const [saving, setSaving] = useState(false);
 
   const handleStartDateChange = (value: string) => {
     setStartDate(value);
+    clearError("startDate");
     if (endDate === "") setEndDate(value);
   };
 
@@ -84,30 +83,33 @@ export function DepartureFormDialog({
     event.preventDefault();
 
     const next: FieldErrors = {};
-    if (!DATE_RE.test(startDate)) {
-      next.startDate = "Elige la fecha de inicio.";
-    }
-    if (!TIME_RE.test(startTime)) {
-      next.startTime = "Pon la hora exacta (p. ej. 09:00).";
-    }
-    if (!DATE_RE.test(endDate)) {
-      next.endDate = "Elige la fecha de fin.";
-    } else if (DATE_RE.test(startDate) && endDate < startDate) {
+    const startDateError = startDate
+      ? isDateString("Elige la fecha de inicio.")(startDate)
+      : "Elige la fecha de inicio.";
+    if (startDateError) next.startDate = startDateError;
+    const startTimeError = startTime
+      ? isTimeString("Pon la hora exacta (p. ej. 09:00).")(startTime)
+      : "Pon la hora exacta (p. ej. 09:00).";
+    if (startTimeError) next.startTime = startTimeError;
+    const endDateError = endDate
+      ? isDateString("Elige la fecha de fin.")(endDate)
+      : "Elige la fecha de fin.";
+    if (endDateError) {
+      next.endDate = endDateError;
+    } else if (endDate < startDate) {
       next.endDate = "No puede ser antes del inicio.";
     }
-    const cap = Number(capacity);
-    if (!Number.isInteger(cap) || cap < 1) {
-      next.capacity = "Debe ser 1 o más.";
-    }
-    if (
-      priceOverride.trim() !== "" &&
-      (!PRICE_RE.test(priceOverride.trim()) || Number(priceOverride) <= 0)
-    ) {
-      next.priceOverride = "Precio inválido (número positivo).";
-    }
+    const capacityError = isPositiveInt("Debe ser 1 o más.")(capacity);
+    if (capacityError) next.capacity = capacityError;
+    const priceError = isPrice(
+      "Precio inválido (número positivo).",
+      true,
+    )(priceOverride);
+    if (priceError) next.priceOverride = priceError;
     setErrors(next);
-    if (Object.keys(next).length > 0) return;
+    if (hasErrors(next)) return;
 
+    const cap = Number(capacity);
     setSaving(true);
     try {
       if (departure) {
@@ -155,107 +157,84 @@ export function DepartureFormDialog({
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-1.5">
-              <Label htmlFor="departure-start-date">Fecha de inicio</Label>
-              <Input
-                id="departure-start-date"
-                type="date"
-                value={startDate}
-                onChange={(event) =>
-                  handleStartDateChange(event.target.value)
-                }
-                className={errors.startDate ? "border-red-500" : ""}
-              />
-              {errors.startDate && (
-                <p className="text-xs text-red-600">{errors.startDate}</p>
-              )}
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="departure-start-time">Hora exacta</Label>
-              <Input
-                id="departure-start-time"
-                type="time"
-                value={startTime}
-                onChange={(event) => setStartTime(event.target.value)}
-                className={errors.startTime ? "border-red-500" : ""}
-              />
-              {errors.startTime && (
-                <p className="text-xs text-red-600">{errors.startTime}</p>
-              )}
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-1.5">
-              <Label htmlFor="departure-end-date">Fecha de fin</Label>
-              <Input
-                id="departure-end-date"
-                type="date"
-                value={endDate}
-                min={startDate || undefined}
-                onChange={(event) => setEndDate(event.target.value)}
-                className={errors.endDate ? "border-red-500" : ""}
-              />
-              {errors.endDate && (
-                <p className="text-xs text-red-600">{errors.endDate}</p>
-              )}
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="departure-capacity">Cupos</Label>
-              <Input
-                id="departure-capacity"
-                type="number"
-                min={1}
-                step={1}
-                value={capacity}
-                placeholder="20"
-                onChange={(event) => setCapacity(event.target.value)}
-                className={errors.capacity ? "border-red-500" : ""}
-              />
-              {errors.capacity && (
-                <p className="text-xs text-red-600">{errors.capacity}</p>
-              )}
-            </div>
-          </div>
-
-          <div className="space-y-1.5">
-            <Label htmlFor="departure-price">
-              Precio especial (opcional)
-            </Label>
-            <Input
-              id="departure-price"
-              value={priceOverride}
-              onChange={(event) => setPriceOverride(event.target.value)}
-              inputMode="decimal"
-              placeholder={`Vacío = precio del tour ($${Number(tour.price).toFixed(2)})`}
-              className={errors.priceOverride ? "border-red-500" : ""}
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <DatePicker
+              id="departure-start-date"
+              label="Fecha de inicio"
+              required
+              value={startDate}
+              onChange={handleStartDateChange}
+              error={errors.startDate}
             />
-            {errors.priceOverride && (
-              <p className="text-xs text-red-600">{errors.priceOverride}</p>
-            )}
+            <TimePicker
+              id="departure-start-time"
+              label="Hora exacta"
+              required
+              value={startTime}
+              minuteStep={1}
+              onChange={(value) => {
+                setStartTime(value);
+                clearError("startTime");
+              }}
+              error={errors.startTime}
+            />
           </div>
 
-          <div className="space-y-1.5">
-            <Label htmlFor="departure-status">Estado</Label>
-            <Select
-              value={status}
-              onValueChange={(value) => setStatus(value as DepartureStatus)}
-            >
-              <SelectTrigger id="departure-status">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {(Object.keys(DEPARTURE_STATUS_LABEL) as DepartureStatus[]).map(
-                  (value) => (
-                    <SelectItem key={value} value={value}>
-                      {DEPARTURE_STATUS_LABEL[value]}
-                    </SelectItem>
-                  ),
-                )}
-              </SelectContent>
-            </Select>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <DatePicker
+              id="departure-end-date"
+              label="Fecha de fin"
+              required
+              value={endDate}
+              min={startDate || undefined}
+              onChange={(value) => {
+                setEndDate(value);
+                clearError("endDate");
+              }}
+              error={errors.endDate}
+            />
+            <TextInput
+              id="departure-capacity"
+              label="Cupos"
+              required
+              type="number"
+              min={1}
+              step={1}
+              value={capacity}
+              placeholder="20"
+              onChange={(event) => {
+                setCapacity(event.target.value);
+                clearError("capacity");
+              }}
+              error={errors.capacity}
+            />
           </div>
+
+          <TextInput
+            id="departure-price"
+            label="Precio especial (opcional)"
+            value={priceOverride}
+            onChange={(event) => {
+              setPriceOverride(event.target.value);
+              clearError("priceOverride");
+            }}
+            inputMode="decimal"
+            placeholder={`Vacío = precio del tour ($${Number(tour.price).toFixed(2)})`}
+            error={errors.priceOverride}
+          />
+
+          <FormSelect
+            id="departure-status"
+            label="Estado"
+            value={status}
+            onValueChange={(value) => setStatus(value as DepartureStatus)}
+            options={(
+              Object.keys(DEPARTURE_STATUS_LABEL) as DepartureStatus[]
+            ).map((value) => ({
+              value,
+              label: DEPARTURE_STATUS_LABEL[value],
+            }))}
+          />
 
           <div className="flex justify-end gap-2">
             <Button

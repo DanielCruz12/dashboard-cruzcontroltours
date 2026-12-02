@@ -9,15 +9,14 @@ import {
   Trash2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { FormError, FormSelect, TextInput } from "@/components/form";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+  hasErrors,
+  required,
+  requiredSelect,
+  useFieldErrors,
+} from "@/lib/validation";
 import { Switch } from "@/components/ui/switch";
 import { useAppDispatch, useAppSelector } from "@/lib/store/hooks";
 import { fetchTours } from "@/lib/store/toursSlice";
@@ -63,6 +62,8 @@ const blankRow = (): QuestionRow => ({
   isActive: true,
 });
 
+type FieldErrors = Record<string, string>;
+
 export function ReviewFormForm({
   formId,
   onSuccess,
@@ -80,7 +81,7 @@ export function ReviewFormForm({
   const [active, setActive] = useState(true);
   const [questions, setQuestions] = useState<QuestionRow[]>([blankRow()]);
   const [originalIds, setOriginalIds] = useState<string[]>([]);
-  const [errors, setErrors] = useState<Record<string, string>>({});
+  const { errors, setErrors, clearError } = useFieldErrors<FieldErrors>();
   const [working, setWorking] = useState(false);
 
   const saving = saveStatus === "loading" || working;
@@ -143,15 +144,18 @@ export function ReviewFormForm({
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
 
-    const next: Record<string, string> = {};
-    if (!title.trim()) next.title = "El título es requerido.";
-    if (!tourId) next.tourId = "Elige el tour.";
+    const next: FieldErrors = {};
+    const titleError = required("El título es requerido.")(title);
+    if (titleError) next.title = titleError;
+    const tourError = requiredSelect("Elige el tour.")(tourId);
+    if (tourError) next.tourId = tourError;
     if (questions.length === 0) next.questions = "Agrega al menos una pregunta.";
     for (const row of questions) {
-      if (!row.label.trim()) next[row.key] = "Escribe la pregunta.";
+      const rowError = required("Escribe la pregunta.")(row.label);
+      if (rowError) next[row.key] = rowError;
     }
     setErrors(next);
-    if (Object.keys(next).length > 0) return;
+    if (hasErrors(next)) return;
 
     const ordered = questions.map((row, index) => ({ ...row, position: index }));
     setWorking(true);
@@ -229,59 +233,48 @@ export function ReviewFormForm({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
-      <div className="space-y-1.5">
-        <Label htmlFor="form-title">Título</Label>
-        <Input
-          id="form-title"
-          value={title}
-          onChange={(event) => setTitle(event.target.value)}
-          placeholder="p. ej. Encuesta post-tour"
-          className={errors.title ? "border-red-500" : ""}
-        />
-        {errors.title && (
-          <p className="text-xs text-red-600">{errors.title}</p>
-        )}
-      </div>
+      <TextInput
+        id="form-title"
+        label="Título"
+        required
+        value={title}
+        onChange={(event) => {
+          setTitle(event.target.value);
+          clearError("title");
+        }}
+        placeholder="p. ej. Encuesta post-tour"
+        error={errors.title}
+      />
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <div className="space-y-1.5">
-          <Label htmlFor="form-tour">Tour</Label>
-          <Select value={tourId} onValueChange={setTourId}>
-            <SelectTrigger
-              id="form-tour"
-              className={errors.tourId ? "border-red-500" : ""}
-            >
-              <SelectValue placeholder="Elige un tour" />
-            </SelectTrigger>
-            <SelectContent>
-              {tours.map((tour) => (
-                <SelectItem key={tour.id} value={String(tour.id)}>
-                  {tour.title}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          {errors.tourId && (
-            <p className="text-xs text-red-600">{errors.tourId}</p>
-          )}
-        </div>
+        <FormSelect
+          id="form-tour"
+          label="Tour"
+          required
+          value={tourId}
+          onValueChange={(value) => {
+            setTourId(value);
+            clearError("tourId");
+          }}
+          placeholder="Elige un tour"
+          options={tours.map((tour) => ({
+            value: String(tour.id),
+            label: tour.title,
+          }))}
+          error={errors.tourId}
+        />
 
         {formId !== null && (
-          <div className="space-y-1.5">
-            <Label htmlFor="form-active">Estado</Label>
-            <Select
-              value={String(active)}
-              onValueChange={(value) => setActive(value === "true")}
-            >
-              <SelectTrigger id="form-active">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="true">Activo</SelectItem>
-                <SelectItem value="false">Inactivo</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
+          <FormSelect
+            id="form-active"
+            label="Estado"
+            value={String(active)}
+            onValueChange={(value) => setActive(value === "true")}
+            options={[
+              { value: "true", label: "Activo" },
+              { value: "false", label: "Inactivo" },
+            ]}
+          />
         )}
       </div>
 
@@ -292,13 +285,18 @@ export function ReviewFormForm({
             type="button"
             variant="outline"
             size="sm"
-            onClick={() => setQuestions((rows) => [...rows, blankRow()])}
+            onClick={() => {
+              setQuestions((rows) => [...rows, blankRow()]);
+              clearError("questions");
+            }}
           >
             <Plus className="h-4 w-4" /> Agregar
           </Button>
         </div>
         {errors.questions && (
-          <p className="text-xs text-red-600">{errors.questions}</p>
+          <p role="alert" className="text-xs text-destructive">
+            {errors.questions}
+          </p>
         )}
         {questions.map((row, index) => (
           <div key={row.key} className="space-y-3 rounded-lg border p-3">
@@ -306,18 +304,17 @@ export function ReviewFormForm({
               <span className="mt-2 w-6 shrink-0 text-center text-xs font-bold text-muted-foreground">
                 {index + 1}
               </span>
-              <div className="flex-1 space-y-1.5">
-                <Input
+              <div className="flex-1">
+                <TextInput
                   value={row.label}
-                  onChange={(event) =>
-                    patchRow(row.key, { label: event.target.value })
-                  }
+                  onChange={(event) => {
+                    patchRow(row.key, { label: event.target.value });
+                    clearError(row.key);
+                  }}
                   placeholder="p. ej. ¿Cómo calificarías el tour?"
-                  className={errors[row.key] ? "border-red-500" : ""}
+                  error={errors[row.key]}
+                  aria-label={`Pregunta ${index + 1}`}
                 />
-                {errors[row.key] && (
-                  <p className="text-xs text-red-600">{errors[row.key]}</p>
-                )}
               </div>
               <div className="flex shrink-0 flex-col gap-1">
                 <Button
@@ -347,7 +344,7 @@ export function ReviewFormForm({
                 type="button"
                 variant="ghost"
                 size="icon"
-                className="h-7 w-7 shrink-0 text-red-600 hover:text-red-700"
+                className="h-7 w-7 shrink-0 text-destructive hover:text-destructive"
                 aria-label="Quitar pregunta"
                 onClick={() =>
                   setQuestions((rows) =>
@@ -359,22 +356,20 @@ export function ReviewFormForm({
               </Button>
             </div>
             <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pl-8">
-              <Select
+              <FormSelect
                 value={row.type}
                 onValueChange={(value) =>
                   patchRow(row.key, {
                     type: value as QuestionType,
                   })
                 }
-              >
-                <SelectTrigger className="w-40">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="stars">Estrellas (1-5)</SelectItem>
-                  <SelectItem value="text">Texto libre</SelectItem>
-                </SelectContent>
-              </Select>
+                options={[
+                  { value: "stars", label: "Estrellas (1-5)" },
+                  { value: "text", label: "Texto libre" },
+                ]}
+                className="w-40"
+                ariaLabel={`Tipo de pregunta ${index + 1}`}
+              />
               <label className="flex cursor-pointer items-center gap-2 text-xs font-medium">
                 <Switch
                   checked={row.required}
@@ -400,7 +395,7 @@ export function ReviewFormForm({
         ))}
       </div>
 
-      {saveError && <p className="text-sm text-red-600">{saveError}</p>}
+      <FormError message={saveError} />
 
       <div className="flex justify-end gap-2">
         <Button

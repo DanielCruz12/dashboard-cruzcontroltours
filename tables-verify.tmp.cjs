@@ -54,7 +54,18 @@ function loadProject(file) {
       return { Button: (props) => React.createElement("button", props) };
     }
     if (spec.startsWith("@/components/ui/")) return dummyProxy();
-    if (spec === "@/components/view-dialog") return { ViewDialog: Dummy };
+    if (spec === "@/components/detail-drawer") return { DetailDrawer: Dummy };
+    if (spec === "@/hooks/use-detail-param") {
+      return { useDetailParam: () => ({ verId: null, openDetail() {}, closeDetail() {} }) };
+    }
+    if (spec === "next/link") return { __esModule: true, default: Dummy };
+    if (spec === "next/navigation") {
+      return {
+        useRouter: () => ({ push() {}, replace() {}, back() {} }),
+        usePathname: () => "/",
+        useParams: () => ({}),
+      };
+    }
     if (spec.startsWith("@/services/")) return serviceStub();
     if (spec === "@/lib/api-client") return { toErrorMessage: (e) => String((e && e.message) || e) };
     if (spec === "lucide-react") return dummyProxy();

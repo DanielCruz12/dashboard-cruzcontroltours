@@ -5,10 +5,15 @@ import toast from "react-hot-toast";
 import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import {
+  Field,
+  FormError,
+  FormTextarea,
+  SwitchField,
+  TextInput,
+} from "@/components/form";
+import { hasErrors, required, useFieldErrors } from "@/lib/validation";
 import { RichTextEditor } from "@/components/ui/rich-text-editor";
-import { Switch } from "@/components/ui/switch";
-import { Textarea } from "@/components/ui/textarea";
 import { useAppDispatch, useAppSelector } from "@/lib/store/hooks";
 import { createPost, updatePost } from "@/lib/store/postsSlice";
 import { Post } from "@/services/post-service";
@@ -39,7 +44,7 @@ export function PostForm({ post, onSuccess, onCancel }: PostFormProps) {
     post?.coverImage ?? null,
   );
   const [newCoverFile, setNewCoverFile] = useState<File | null>(null);
-  const [errors, setErrors] = useState<FieldErrors>({});
+  const { errors, setErrors, clearError } = useFieldErrors<FieldErrors>();
   const [uploading, setUploading] = useState(false);
 
   const saving = saveStatus === "loading" || uploading;
@@ -48,9 +53,10 @@ export function PostForm({ post, onSuccess, onCancel }: PostFormProps) {
     event.preventDefault();
 
     const next: FieldErrors = {};
-    if (!title.trim()) next.title = "El título es requerido.";
+    const titleError = required("El título es requerido.")(title);
+    if (titleError) next.title = titleError;
     setErrors(next);
-    if (Object.keys(next).length > 0) return;
+    if (hasErrors(next)) return;
 
     setUploading(true);
     try {
@@ -84,43 +90,37 @@ export function PostForm({ post, onSuccess, onCancel }: PostFormProps) {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
-      <div className="space-y-1.5">
-        <Label htmlFor="post-title">Título</Label>
-        <Input
-          id="post-title"
-          value={title}
-          onChange={(event) => setTitle(event.target.value)}
-          placeholder="p. ej. Guía para subir el volcán de Santa Ana"
-          className={errors.title ? "border-red-500" : ""}
-        />
-        {errors.title && (
-          <p className="text-xs text-red-600">{errors.title}</p>
-        )}
-      </div>
+      <TextInput
+        id="post-title"
+        label="Título"
+        required
+        value={title}
+        onChange={(event) => {
+          setTitle(event.target.value);
+          clearError("title");
+        }}
+        placeholder="p. ej. Guía para subir el volcán de Santa Ana"
+        error={errors.title}
+      />
 
-      <div className="space-y-1.5">
-        <Label htmlFor="post-category">Categoría (opcional)</Label>
-        <Input
-          id="post-category"
-          value={category}
-          onChange={(event) => setCategory(event.target.value)}
-          placeholder="p. ej. Volcanes, Playas, Consejos"
-        />
-      </div>
+      <TextInput
+        id="post-category"
+        label="Categoría (opcional)"
+        value={category}
+        onChange={(event) => setCategory(event.target.value)}
+        placeholder="p. ej. Volcanes, Playas, Consejos"
+      />
 
-      <div className="space-y-1.5">
-        <Label htmlFor="post-excerpt">Resumen (opcional)</Label>
-        <Textarea
-          id="post-excerpt"
-          value={excerpt}
-          onChange={(event) => setExcerpt(event.target.value)}
-          placeholder="Una o dos líneas que inviten a leer el artículo…"
-          rows={2}
-        />
-      </div>
+      <FormTextarea
+        id="post-excerpt"
+        label="Resumen (opcional)"
+        value={excerpt}
+        onChange={(event) => setExcerpt(event.target.value)}
+        placeholder="Una o dos líneas que inviten a leer el artículo…"
+        rows={2}
+      />
 
-      <div className="space-y-1.5">
-        <Label htmlFor="post-cover">Imagen de portada (opcional)</Label>
+      <Field label="Imagen de portada (opcional)" htmlFor="post-cover">
         {keptCover !== null && newCoverFile === null && (
           <div className="flex items-center gap-3 rounded-md border p-2">
             <img
@@ -170,28 +170,24 @@ export function PostForm({ post, onSuccess, onCancel }: PostFormProps) {
             event.target.value = "";
           }}
         />
-      </div>
+      </Field>
 
-      <div className="space-y-1.5">
-        <Label htmlFor="post-content">Contenido (opcional)</Label>
+      <Field label="Contenido (opcional)" htmlFor="post-content">
         <RichTextEditor
           id="post-content"
           value={content}
           onChange={setContent}
         />
-      </div>
+      </Field>
 
-      <div className="flex items-center justify-between rounded-md border px-4 py-3">
-        <Label htmlFor="post-published">Publicado</Label>
-        <Switch
-          id="post-published"
-          ariaLabel="Artículo publicado"
-          checked={published}
-          onCheckedChange={setPublished}
-        />
-      </div>
+      <SwitchField
+        id="post-published"
+        label="Publicado"
+        checked={published}
+        onCheckedChange={setPublished}
+      />
 
-      {saveError && <p className="text-sm text-red-600">{saveError}</p>}
+      <FormError message={saveError} />
 
       <div className="flex justify-end gap-2">
         <Button

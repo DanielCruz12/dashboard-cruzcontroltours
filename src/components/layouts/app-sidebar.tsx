@@ -54,12 +54,6 @@ const CREATE_ITEMS = [
   { title: "Nuevo formulario", url: "/panel/formularios/nuevo", icon: "forms" },
 ];
 
-const ROLE_LABELS: Record<string, string> = {
-  superadmin: "Superadmin",
-  admin: "Administrador",
-  host: "Anfitrión",
-};
-
 function isSectionActive(pathname: string, url: string) {
   return pathname === url || pathname.startsWith(`${url}/`);
 }
@@ -230,20 +224,10 @@ export default function AppSidebar() {
       </SidebarContent>
       <SidebarFooter>
         <div className="rounded-xl border border-border bg-card p-3 group-data-[collapsible=icon]:hidden">
-          <div className="flex items-center gap-2">
-            <span
-              aria-hidden="true"
-              className="h-2 w-2 shrink-0 rounded-full bg-emerald-500"
-            />
-            <p className="text-xs font-medium">Espacio activo</p>
-          </div>
-          <p className="mt-1 text-xs text-muted-foreground">
-            Rol: {ROLE_LABELS[role ?? ""] ?? "Miembro"}
-          </p>
           <Button
             variant="outline"
             size="sm"
-            className="mt-3 w-full"
+            className="w-full"
             onClick={showUpgrade}
           >
             Upgrade

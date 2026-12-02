@@ -3,16 +3,19 @@
 import { useState } from "react";
 import toast from "react-hot-toast";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { RichTextEditor } from "@/components/ui/rich-text-editor";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+  Field,
+  FormError,
+  FormSelect,
+  TextInput,
+} from "@/components/form";
+import {
+  hasErrors,
+  required,
+  requiredSelect,
+  useFieldErrors,
+} from "@/lib/validation";
+import { RichTextEditor } from "@/components/ui/rich-text-editor";
 import { useAppDispatch, useAppSelector } from "@/lib/store/hooks";
 import { createProtocol, updateProtocol } from "@/lib/store/protocolsSlice";
 import { Protocol } from "@/services/protocol-service";
@@ -46,7 +49,7 @@ export function ProtocolForm({
   );
   const [title, setTitle] = useState(protocol?.title ?? "");
   const [description, setDescription] = useState(protocol?.description ?? "");
-  const [errors, setErrors] = useState<FieldErrors>({});
+  const { errors, setErrors, clearError } = useFieldErrors<FieldErrors>();
 
   const saving = saveStatus === "loading";
 
@@ -54,10 +57,12 @@ export function ProtocolForm({
     event.preventDefault();
 
     const next: FieldErrors = {};
-    if (!tourId) next.tourId = "Debes seleccionar un tour.";
-    if (!title.trim()) next.title = "El título es requerido.";
+    const tourError = requiredSelect("Debes seleccionar un tour.")(tourId);
+    if (tourError) next.tourId = tourError;
+    const titleError = required("El título es requerido.")(title);
+    if (titleError) next.title = titleError;
     setErrors(next);
-    if (Object.keys(next).length > 0) return;
+    if (hasErrors(next)) return;
 
     const input = {
       tourId: tourId,
@@ -81,57 +86,49 @@ export function ProtocolForm({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
-      <div className="space-y-1.5">
-        <Label htmlFor="protocol-tour">Tour</Label>
-        <Select value={tourId} onValueChange={setTourId}>
-          <SelectTrigger
-            id="protocol-tour"
-            className={errors.tourId ? "border-red-500" : ""}
-          >
-            <SelectValue placeholder="Selecciona un tour" />
-          </SelectTrigger>
-          <SelectContent>
-            {tours.length === 0 && (
-              <SelectItem value="none" disabled>
-                Sin tours disponibles
-              </SelectItem>
-            )}
-            {tours.map((tour) => (
-              <SelectItem key={tour.id} value={String(tour.id)}>
-                {tour.title}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        {errors.tourId && (
-          <p className="text-xs text-red-600">{errors.tourId}</p>
-        )}
-      </div>
+      <FormSelect
+        id="protocol-tour"
+        label="Tour"
+        required
+        value={tourId}
+        onValueChange={(value) => {
+          setTourId(value);
+          clearError("tourId");
+        }}
+        placeholder="Selecciona un tour"
+        options={
+          tours.length === 0
+            ? [{ value: "none", label: "Sin tours disponibles", disabled: true }]
+            : tours.map((tour) => ({
+                value: String(tour.id),
+                label: tour.title,
+              }))
+        }
+        error={errors.tourId}
+      />
 
-      <div className="space-y-1.5">
-        <Label htmlFor="protocol-title">Título</Label>
-        <Input
-          id="protocol-title"
-          value={title}
-          onChange={(event) => setTitle(event.target.value)}
-          placeholder="p. ej. Protocolo de seguridad acuática"
-          className={errors.title ? "border-red-500" : ""}
-        />
-        {errors.title && (
-          <p className="text-xs text-red-600">{errors.title}</p>
-        )}
-      </div>
+      <TextInput
+        id="protocol-title"
+        label="Título"
+        required
+        value={title}
+        onChange={(event) => {
+          setTitle(event.target.value);
+          clearError("title");
+        }}
+        placeholder="p. ej. Protocolo de seguridad acuática"
+        error={errors.title}
+      />
 
-      <div className="space-y-1.5">
-        <Label htmlFor="protocol-description">Descripción (opcional)</Label>
+      <Field label="Descripción (opcional)" htmlFor="protocol-description">
         <RichTextEditor
           id="protocol-description"
           value={description}
           onChange={setDescription}
         />
-      </div>
+      </Field>
 
-      {saveError && <p className="text-sm text-red-600">{saveError}</p>}
+      <FormError message={saveError} />
 
       <div className="flex justify-end gap-2">
         <Button
