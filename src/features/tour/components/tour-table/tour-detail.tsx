@@ -25,7 +25,7 @@ import {
 import { Tour } from "@/services/tour-service";
 import { toErrorMessage } from "@/lib/api-client";
 
-const DEPARTURE_STATUS_STYLES: Record<DepartureStatus, string> = {
+export const DEPARTURE_STATUS_STYLES: Record<DepartureStatus, string> = {
   open: "border-transparent bg-emerald-100 text-emerald-900 hover:bg-emerald-100",
   closed: "border-transparent bg-amber-100 text-amber-900 hover:bg-amber-100",
   cancelled: "border-transparent bg-red-100 text-red-900 hover:bg-red-100",

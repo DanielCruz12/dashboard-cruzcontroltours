@@ -31,12 +31,27 @@ import {
 import { Tour } from "@/services/tour-service";
 import { toErrorMessage } from "@/lib/api-client";
 
+export type DepartureFormValues = {
+  startDate: string;
+  endDate: string;
+  startTime: string;
+  capacity: number;
+  priceOverride: string | null;
+  status: DepartureStatus;
+};
+
 type DepartureFormDialogProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  tour: Tour;
+  tour: Tour | null;
   departure: Departure | null;
   onSaved: () => void;
+  /**
+   * Modo borrador (form de crear/editar tour): en vez de llamar a la
+   * API, entrega los valores validados y cierra. `tour` puede ser
+   * null porque el tour aún no existe.
+   */
+  onSubmitValues?: (values: DepartureFormValues) => void;
 };
 
 type FieldErrors = {
@@ -53,6 +68,7 @@ export function DepartureFormDialog({
   tour,
   departure,
   onSaved,
+  onSubmitValues,
 }: DepartureFormDialogProps) {
   const [startDate, setStartDate] = useState(departure?.startDate ?? "");
   const [startTime, setStartTime] = useState(
@@ -110,30 +126,29 @@ export function DepartureFormDialog({
     if (hasErrors(next)) return;
 
     const cap = Number(capacity);
+    const values: DepartureFormValues = {
+      startDate,
+      endDate,
+      startTime,
+      capacity: cap,
+      priceOverride: priceOverride.trim() === "" ? null : priceOverride.trim(),
+      status,
+    };
+
+    if (onSubmitValues) {
+      onSubmitValues(values);
+      onOpenChange(false);
+      return;
+    }
+
+    if (!tour) return;
     setSaving(true);
     try {
       if (departure) {
-        await updateDeparture(departure.id, {
-          startDate,
-          endDate,
-          startTime,
-          capacity: cap,
-          priceOverride:
-            priceOverride.trim() === "" ? null : priceOverride.trim(),
-          status,
-        });
+        await updateDeparture(departure.id, values);
         toast.success("Fecha actualizada con éxito");
       } else {
-        await createDeparture({
-          tourId: tour.id,
-          startDate,
-          endDate,
-          startTime,
-          capacity: cap,
-          priceOverride:
-            priceOverride.trim() === "" ? null : priceOverride.trim(),
-          status,
-        });
+        await createDeparture({ tourId: tour.id, ...values });
         toast.success("Fecha agregada con éxito");
       }
       onSaved();
@@ -150,7 +165,8 @@ export function DepartureFormDialog({
       <DialogContent className="max-h-[85vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>
-            {departure ? "Editar fecha" : "Agregar fecha"} · {tour.title}
+            {departure ? "Editar fecha" : "Agregar fecha"}
+            {tour ? ` · ${tour.title}` : ""}
           </DialogTitle>
           <DialogDescription>
             Fecha y hora exacta en que sale este tour.
@@ -219,7 +235,11 @@ export function DepartureFormDialog({
               clearError("priceOverride");
             }}
             inputMode="decimal"
-            placeholder={`Vacío = precio del tour ($${Number(tour.price).toFixed(2)})`}
+            placeholder={
+              tour
+                ? `Vacío = precio del tour ($${Number(tour.price).toFixed(2)})`
+                : "Vacío = precio del tour"
+            }
             error={errors.priceOverride}
           />
 

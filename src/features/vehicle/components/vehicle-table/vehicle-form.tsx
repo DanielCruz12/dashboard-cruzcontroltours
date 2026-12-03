@@ -3,6 +3,8 @@
 import { useState } from "react";
 import toast from "react-hot-toast";
 import { X } from "lucide-react";
+import { resolveImageUrl } from "@/lib/cloudfront";
+import { useObjectUrls } from "@/hooks/use-object-urls";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -62,6 +64,7 @@ export function VehicleForm({
   const [newVideoFiles, setNewVideoFiles] = useState<File[]>([]);
   const { errors, setErrors, clearError } = useFieldErrors<FieldErrors>();
   const [uploading, setUploading] = useState(false);
+  const newImageUrls = useObjectUrls(newImageFiles);
 
   const saving = saveStatus === "loading" || uploading;
 
@@ -180,7 +183,7 @@ export function VehicleForm({
                 className="flex items-center gap-3 rounded-md border p-2"
               >
                 <img
-                  src={url}
+                  src={resolveImageUrl(url)}
                   alt=""
                   className="size-12 shrink-0 rounded object-cover"
                 />
@@ -210,6 +213,13 @@ export function VehicleForm({
                 key={`${file.name}-${index}`}
                 className="flex items-center gap-3 rounded-md border border-dashed p-2"
               >
+                {newImageUrls[index] && (
+                  <img
+                    src={newImageUrls[index]}
+                    alt=""
+                    className="size-12 shrink-0 rounded object-cover"
+                  />
+                )}
                 <span className="min-w-0 flex-1 truncate text-xs">
                   {file.name}
                 </span>

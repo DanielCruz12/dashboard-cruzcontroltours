@@ -15,6 +15,7 @@ import {
 import { hasErrors, required, useFieldErrors } from "@/lib/validation";
 import { RichTextEditor } from "@/components/ui/rich-text-editor";
 import { useAppDispatch, useAppSelector } from "@/lib/store/hooks";
+import { resolveImageUrl } from "@/lib/cloudfront";
 import { createPost, updatePost } from "@/lib/store/postsSlice";
 import { Post } from "@/services/post-service";
 import { uploadFiles } from "@/services/upload-service";
@@ -124,7 +125,7 @@ export function PostForm({ post, onSuccess, onCancel }: PostFormProps) {
         {keptCover !== null && newCoverFile === null && (
           <div className="flex items-center gap-3 rounded-md border p-2">
             <img
-              src={keptCover}
+              src={resolveImageUrl(keptCover)}
               alt=""
               className="size-12 shrink-0 rounded object-cover"
             />

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import toast from "react-hot-toast";
 import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -22,10 +22,18 @@ import {
 } from "@/lib/validation";
 import { useAppDispatch, useAppSelector } from "@/lib/store/hooks";
 import { createTour, updateTour } from "@/lib/store/toursSlice";
+import { resolveImageUrl } from "@/lib/cloudfront";
+import { useObjectUrls } from "@/hooks/use-object-urls";
 import { Category } from "@/services/category-service";
 import { Tour } from "@/services/tour-service";
 import { uploadFiles } from "@/services/upload-service";
 import { toErrorMessage } from "@/lib/api-client";
+import {
+  EMPTY_DEPARTURES_STATE,
+  saveTourDepartures,
+  TourFormDepartures,
+  type TourDeparturesState,
+} from "./tour-form-departures";
 
 type TourFormProps = {
   tour: Tour | null;
@@ -81,8 +89,14 @@ export function TourForm({ tour, categories, onSuccess, onCancel }: TourFormProp
   );
   const { errors, setErrors, clearError } = useFieldErrors<FieldErrors>();
   const [uploading, setUploading] = useState(false);
+  const [savingDepartures, setSavingDepartures] = useState(false);
+  const newImageUrls = useObjectUrls(newImageFiles);
+  const departuresRef = useRef<TourDeparturesState>(EMPTY_DEPARTURES_STATE);
+  const handleDeparturesChange = useCallback((state: TourDeparturesState) => {
+    departuresRef.current = state;
+  }, []);
 
-  const saving = saveStatus === "loading" || uploading;
+  const saving = saveStatus === "loading" || uploading || savingDepartures;
 
   const pickFiles = (
     event: React.ChangeEvent<HTMLInputElement>,
@@ -131,12 +145,26 @@ export function TourForm({ tour, categories, onSuccess, onCancel }: TourFormProp
         reviewCriteria: fromLines(reviewCriteria),
       };
 
+      let savedTour: Tour;
       if (tour) {
-        await dispatch(updateTour({ id: tour.id, input })).unwrap();
+        savedTour = await dispatch(updateTour({ id: tour.id, input })).unwrap();
         toast.success("Tour actualizado con éxito");
       } else {
-        await dispatch(createTour(input)).unwrap();
+        savedTour = await dispatch(createTour(input)).unwrap();
         toast.success("Tour creado con éxito");
+      }
+
+      setSavingDepartures(true);
+      try {
+        await saveTourDepartures(savedTour.id, departuresRef.current);
+      } catch (error) {
+        toast.error(
+          `Tour guardado, pero las fechas fallaron: ${toErrorMessage(error)}`,
+        );
+        onSuccess();
+        return;
+      } finally {
+        setSavingDepartures(false);
       }
       onSuccess();
     } catch (error) {
@@ -224,7 +252,7 @@ export function TourForm({ tour, categories, onSuccess, onCancel }: TourFormProp
                 className="flex items-center gap-3 rounded-md border p-2"
               >
                 <img
-                  src={url}
+                  src={resolveImageUrl(url)}
                   alt=""
                   className="size-12 shrink-0 rounded object-cover"
                 />
@@ -254,6 +282,13 @@ export function TourForm({ tour, categories, onSuccess, onCancel }: TourFormProp
                 key={`${file.name}-${index}`}
                 className="flex items-center gap-3 rounded-md border border-dashed p-2"
               >
+                {newImageUrls[index] && (
+                  <img
+                    src={newImageUrls[index]}
+                    alt=""
+                    className="size-12 shrink-0 rounded object-cover"
+                  />
+                )}
                 <span className="min-w-0 flex-1 truncate text-xs">
                   {file.name}
                 </span>
@@ -371,6 +406,12 @@ export function TourForm({ tour, categories, onSuccess, onCancel }: TourFormProp
         rows={3}
       />
 
+      <TourFormDepartures
+        tour={tour}
+        tourPrice={price}
+        onChange={handleDeparturesChange}
+      />
+
       <SwitchField
         id="tour-active"
         label="Activo"
@@ -392,7 +433,7 @@ export function TourForm({ tour, categories, onSuccess, onCancel }: TourFormProp
         <Button type="submit" disabled={saving}>
           {uploading
             ? "Subiendo archivos…"
-            : saveStatus === "loading"
+            : saving
               ? "Guardando…"
               : "Guardar"}
         </Button>
