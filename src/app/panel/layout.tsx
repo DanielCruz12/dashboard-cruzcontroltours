@@ -25,9 +25,8 @@ export default async function DashboardLayout({
     redirect("/"); // Redirige al login si no hay sesión
   }
 
-  const defaultOpen = cookieStore.get("sidebar:state")?.value === "true";
   return (
-    <SidebarProvider defaultOpen={defaultOpen}>
+    <SidebarProvider defaultOpen>
       <AppSidebar />
       <SidebarInset>
         <Header />

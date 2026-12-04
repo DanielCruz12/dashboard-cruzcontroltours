@@ -94,12 +94,13 @@ const SidebarProvider = React.forwardRef<
       [setOpenProp, open]
     );
 
-    // Helper to toggle the sidebar.
+    // En desktop el sidebar queda siempre abierto: solo en móvil
+    // alterna el drawer (sheet).
     const toggleSidebar = React.useCallback(() => {
-      return isMobile
-        ? setOpenMobile((open) => !open)
-        : setOpen((open) => !open);
-    }, [isMobile, setOpen, setOpenMobile]);
+      if (isMobile) {
+        setOpenMobile((open) => !open);
+      }
+    }, [isMobile, setOpenMobile]);
 
     // Adds a keyboard shortcut to toggle the sidebar.
     React.useEffect(() => {
@@ -119,7 +120,8 @@ const SidebarProvider = React.forwardRef<
 
     // We add a state so that we can do data-state="expanded" or "collapsed".
     // This makes it easier to style the sidebar with Tailwind classes.
-    const state = open ? "expanded" : "collapsed";
+    // En desktop siempre expandido (sin opción de comprimir).
+    const state = !isMobile || open ? "expanded" : "collapsed";
 
     const contextValue = React.useMemo<SidebarContext>(
       () => ({
