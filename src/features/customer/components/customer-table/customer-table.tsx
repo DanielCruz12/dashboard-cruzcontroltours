@@ -132,6 +132,7 @@ const CustomerList = () => {
         columns={getColumns(handleDelete, openView, canWrite)}
         filterColumn="nombre"
         data={items}
+        tableMinWidthClassName="min-w-[1000px]"
       />
       <DetailDrawer
         open={selected !== null}

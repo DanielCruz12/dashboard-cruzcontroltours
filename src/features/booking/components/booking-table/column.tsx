@@ -66,7 +66,7 @@ export const getColumns = (
         if (!tour) {
           return (
             <span
-              className="text-muted-foreground"
+              className="whitespace-nowrap text-muted-foreground"
               title={`Tour #${shortId(row.original.tourId)} (no encontrado)`}
             >
               Tour eliminado
@@ -74,7 +74,7 @@ export const getColumns = (
           );
         }
         return (
-          <div className="max-w-45 truncate font-medium" title={tour.title}>
+          <div className="max-w-[180px] truncate font-medium" title={tour.title}>
             {tour.title}
           </div>
         );
@@ -86,7 +86,12 @@ export const getColumns = (
         <DataTableColumnHeader column={column} title="Usuario" />
       ),
       cell: ({ row }) => (
-        <span className="max-w-40 truncate">{row.original.userId}</span>
+        <span
+          className="block max-w-[160px] truncate whitespace-nowrap"
+          title={row.original.userId}
+        >
+          {row.original.userId}
+        </span>
       ),
     },
     {
@@ -159,7 +164,7 @@ export const getColumns = (
             : undefined,
         );
         return (
-          <Badge className={PAYMENT_BADGE_CLASSES[info.state]}>
+          <Badge className={`${PAYMENT_BADGE_CLASSES[info.state]} whitespace-nowrap`}>
             {paymentBadgeText(info)}
           </Badge>
         );
@@ -171,7 +176,7 @@ export const getColumns = (
         <DataTableColumnHeader column={column} title="Estado" />
       ),
       cell: ({ row }) => (
-        <Badge className={STATUS_STYLES[row.original.status]}>
+        <Badge className={`${STATUS_STYLES[row.original.status]} whitespace-nowrap`}>
           {STATUS_LABEL[row.original.status]}
         </Badge>
       ),

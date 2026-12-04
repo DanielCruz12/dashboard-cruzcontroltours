@@ -152,8 +152,8 @@ const RentalList = () => {
   return (
     <>
       <RentalSummaryCards items={items} />
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="flex flex-wrap items-end gap-3">
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
+        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
           <div className="space-y-1.5">
             <Label htmlFor="rental-filter-date">Fecha</Label>
             <Input
@@ -161,13 +161,13 @@ const RentalList = () => {
               type="date"
               value={dateFilter}
               onChange={(event) => setDateFilter(event.target.value)}
-              className="w-40"
+              className="w-full sm:w-40"
             />
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="rental-filter-status">Estado</Label>
             <Select value={statusFilter} onValueChange={setStatusFilter}>
-              <SelectTrigger id="rental-filter-status" className="w-40">
+              <SelectTrigger id="rental-filter-status" className="w-full sm:w-40">
                 <SelectValue placeholder="Todos" />
               </SelectTrigger>
               <SelectContent>
@@ -193,7 +193,7 @@ const RentalList = () => {
             </Button>
           )}
         </div>
-        <Button asChild>
+        <Button asChild className="shrink-0">
           <Link href="/panel/despachos/nuevo">
             <Plus className="h-4 w-4" /> Crear despacho
           </Link>
@@ -204,6 +204,7 @@ const RentalList = () => {
         columns={getColumns(openView, openEdit)}
         filterColumn="customerName"
         data={filtered}
+        tableMinWidthClassName="min-w-[1100px]"
       />
       <DetailDrawer
         open={selected !== null}

@@ -60,14 +60,14 @@ const PAYMENT_HEADLINE: Record<
   "no-tour": {
     icon: MinusCircle,
     text: "Sin precio de referencia",
-    className: "text-neutral-500",
-    bar: "bg-neutral-400",
+    className: "text-muted-foreground",
+    bar: "bg-muted-foreground",
   },
   cancelled: {
     icon: MinusCircle,
     text: "Reserva cancelada",
-    className: "text-neutral-500",
-    bar: "bg-neutral-400",
+    className: "text-muted-foreground",
+    bar: "bg-muted-foreground",
   },
 };
 
@@ -84,7 +84,7 @@ export function BookingPaymentSummary({ booking, tour, departure }: DetailData) 
   const HeadlineIcon = headline.icon;
 
   return (
-    <div className="rounded-2xl border border-neutral-200 p-4">
+    <div className="rounded-2xl border border-border p-4">
       <div className="flex items-center gap-2">
         <HeadlineIcon className={`h-5 w-5 ${headline.className}`} />
         <p className={`text-base font-semibold ${headline.className}`}>
@@ -99,13 +99,13 @@ export function BookingPaymentSummary({ booking, tour, departure }: DetailData) 
       </div>
       {info.expected !== null ? (
         <div className="mt-3 space-y-2">
-          <div className="h-2 overflow-hidden rounded-full bg-neutral-100">
+          <div className="h-2 overflow-hidden rounded-full bg-muted">
             <div
               className={`h-full rounded-full ${headline.bar}`}
               style={{ width: `${info.percent}%` }}
             />
           </div>
-          <p className="text-xs text-neutral-500">
+          <p className="text-xs text-muted-foreground">
             {formatPrice(info.registered)} registrados de{" "}
             {formatPrice(info.expected)} esperados
           </p>
@@ -131,12 +131,12 @@ export function bookingSections({
           value: tour ? (
             <>
               {tour.title}{" "}
-              <span className="text-neutral-500">
+              <span className="text-muted-foreground">
                 ({formatPrice(tour.price)} por persona)
               </span>
             </>
           ) : (
-            <span className="text-neutral-500">
+            <span className="text-muted-foreground">
               Eliminado (#{shortId(booking.tourId)})
             </span>
           ),
@@ -151,7 +151,7 @@ export function bookingSections({
           value: departure ? (
             formatDepartureDateTime(departure)
           ) : (
-            <span className="text-neutral-500">Sin asignar</span>
+            <span className="text-muted-foreground">Sin asignar</span>
           ),
         },
         {
@@ -173,14 +173,14 @@ export function bookingSections({
             info.expected !== null && info.unitPrice !== null ? (
               <>
                 {formatPrice(info.expected)}{" "}
-                <span className="text-neutral-500">
+                <span className="text-muted-foreground">
                   ({formatPrice(info.unitPrice)} × {booking.guests}{" "}
                   {booking.guests === 1 ? "persona" : "personas"}
                   {info.fromDeparture ? " · precio de la salida" : ""})
                 </span>
               </>
             ) : (
-              <span className="text-neutral-500">
+              <span className="text-muted-foreground">
                 No se puede calcular: el tour ya no existe.
               </span>
             ),

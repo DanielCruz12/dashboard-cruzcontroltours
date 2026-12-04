@@ -26,7 +26,12 @@ export const getColumns = (
       <DataTableColumnHeader column={column} title="Nombre" />
     ),
     cell: ({ row }) => (
-      <div className="font-medium">{row.original.nombre}</div>
+      <div
+        className="max-w-[180px] truncate font-medium"
+        title={row.original.nombre}
+      >
+        {row.original.nombre}
+      </div>
     ),
   },
   {
@@ -34,13 +39,20 @@ export const getColumns = (
     header: ({ column }) => (
       <DataTableColumnHeader column={column} title="Teléfono" />
     ),
+    cell: ({ row }) => (
+      <span className="whitespace-nowrap">{row.original.telefono}</span>
+    ),
   },
   {
     accessorKey: "telefonoSecundario",
     header: ({ column }) => (
       <DataTableColumnHeader column={column} title="Tel. secundario" />
     ),
-    cell: ({ row }) => <span>{row.original.telefonoSecundario || "—"}</span>,
+    cell: ({ row }) => (
+      <span className="whitespace-nowrap">
+        {row.original.telefonoSecundario || "—"}
+      </span>
+    ),
   },
   {
     accessorKey: "fechaNacimiento",
@@ -64,6 +76,14 @@ export const getColumns = (
     accessorKey: "correo",
     header: ({ column }) => (
       <DataTableColumnHeader column={column} title="Correo" />
+    ),
+    cell: ({ row }) => (
+      <span
+        className="block max-w-[220px] truncate whitespace-nowrap"
+        title={row.original.correo}
+      >
+        {row.original.correo}
+      </span>
     ),
   },
   {

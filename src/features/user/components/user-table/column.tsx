@@ -31,13 +31,26 @@ export const getColumns = (
       <DataTableColumnHeader column={column} title="Nombre" />
     ),
     cell: ({ row }) => (
-      <div className="font-medium">{row.original.name}</div>
+      <div
+        className="max-w-[200px] truncate font-medium"
+        title={row.original.name}
+      >
+        {row.original.name}
+      </div>
     ),
   },
   {
     accessorKey: "email",
     header: ({ column }) => (
       <DataTableColumnHeader column={column} title="Correo" />
+    ),
+    cell: ({ row }) => (
+      <span
+        className="block max-w-[240px] truncate whitespace-nowrap"
+        title={row.original.email}
+      >
+        {row.original.email}
+      </span>
     ),
   },
   {
@@ -46,7 +59,9 @@ export const getColumns = (
       <DataTableColumnHeader column={column} title="Rol" />
     ),
     cell: ({ row }) => (
-      <Badge variant="default">{ROLE_LABELS[row.original.role]}</Badge>
+      <Badge variant="default" className="whitespace-nowrap">
+        {ROLE_LABELS[row.original.role]}
+      </Badge>
     ),
   },
   {
@@ -56,9 +71,13 @@ export const getColumns = (
     ),
     cell: ({ row }) =>
       row.original.active ? (
-        <Badge variant="default">Activo</Badge>
+        <Badge variant="default" className="whitespace-nowrap">
+          Activo
+        </Badge>
       ) : (
-        <Badge variant="secondary">Inactivo</Badge>
+        <Badge variant="secondary" className="whitespace-nowrap">
+          Inactivo
+        </Badge>
       ),
   },
   {

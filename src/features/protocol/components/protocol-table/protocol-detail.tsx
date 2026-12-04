@@ -182,18 +182,18 @@ export function ProtocolDetailContent({
 
       <section
         aria-label="Contenido"
-        className="rounded-2xl border border-neutral-200 p-4"
+        className="rounded-2xl border border-border p-4"
       >
-        <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-neutral-500">
+        <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
           Contenido
         </h3>
         {cleanHtml ? (
           <div
-            className="rich-text-content text-sm text-neutral-900"
+            className="rich-text-content text-sm text-foreground"
             dangerouslySetInnerHTML={{ __html: cleanHtml }}
           />
         ) : (
-          <p className="text-sm text-neutral-500">
+          <p className="text-sm text-muted-foreground">
             Este protocolo no tiene descripción.
           </p>
         )}

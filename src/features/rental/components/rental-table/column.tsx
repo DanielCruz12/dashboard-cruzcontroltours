@@ -61,7 +61,9 @@ export const getColumns = (
       <DataTableColumnHeader column={column} title="Estado" />
     ),
     cell: ({ row }) => (
-      <Badge className={STATUS_STYLES[row.original.status]}>
+      <Badge
+        className={`${STATUS_STYLES[row.original.status]} whitespace-nowrap align-middle`}
+      >
         {STATUS_LABELS[row.original.status]}
       </Badge>
     ),
@@ -83,7 +85,12 @@ export const getColumns = (
       <DataTableColumnHeader column={column} title="Cliente" />
     ),
     cell: ({ row }) => (
-      <div className="font-medium">{row.original.customerName}</div>
+      <div
+        className="max-w-[180px] truncate font-medium"
+        title={row.original.customerName}
+      >
+        {row.original.customerName}
+      </div>
     ),
   },
   {
@@ -92,7 +99,12 @@ export const getColumns = (
       <DataTableColumnHeader column={column} title="Vuelo" />
     ),
     cell: ({ row }) => (
-      <div className="max-w-45 truncate">{row.original.flightInfo ?? "—"}</div>
+      <div
+        className="max-w-[140px] truncate whitespace-nowrap"
+        title={row.original.flightInfo ?? undefined}
+      >
+        {row.original.flightInfo ?? "—"}
+      </div>
     ),
   },
   {
@@ -101,7 +113,12 @@ export const getColumns = (
       <DataTableColumnHeader column={column} title="Recogida" />
     ),
     cell: ({ row }) => (
-      <div className="max-w-45 truncate">{row.original.pickupPlace}</div>
+      <div
+        className="max-w-[220px] truncate"
+        title={row.original.pickupPlace}
+      >
+        {row.original.pickupPlace}
+      </div>
     ),
   },
   {
@@ -110,7 +127,12 @@ export const getColumns = (
       <DataTableColumnHeader column={column} title="Destino" />
     ),
     cell: ({ row }) => (
-      <div className="max-w-45 truncate">{row.original.destination}</div>
+      <div
+        className="max-w-[220px] truncate"
+        title={row.original.destination}
+      >
+        {row.original.destination}
+      </div>
     ),
   },
   {
@@ -119,7 +141,12 @@ export const getColumns = (
       <DataTableColumnHeader column={column} title="Conductor" />
     ),
     cell: ({ row }) => (
-      <div className="max-w-45 truncate">{row.original.driverName ?? "—"}</div>
+      <div
+        className="max-w-[160px] truncate whitespace-nowrap"
+        title={row.original.driverName ?? undefined}
+      >
+        {row.original.driverName ?? "—"}
+      </div>
     ),
   },
   {
@@ -128,7 +155,10 @@ export const getColumns = (
       <DataTableColumnHeader column={column} title="Vehículo" />
     ),
     cell: ({ row }) => (
-      <div className="max-w-45 truncate">
+      <div
+        className="max-w-[160px] truncate whitespace-nowrap"
+        title={row.original.vehicleAlias ?? undefined}
+      >
         {row.original.vehicleAlias ?? "—"}
       </div>
     ),

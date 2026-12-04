@@ -33,7 +33,12 @@ export const getColumns = (
       <DataTableColumnHeader column={column} title="Título" />
     ),
     cell: ({ row }) => (
-      <div className="font-medium">{row.original.title}</div>
+      <div
+        className="max-w-[240px] truncate font-medium"
+        title={row.original.title}
+      >
+        {row.original.title}
+      </div>
     ),
   },
   {
@@ -46,7 +51,7 @@ export const getColumns = (
       if (!tour) {
         return (
           <span
-            className="text-muted-foreground"
+            className="whitespace-nowrap text-muted-foreground"
             title={`Tour #${shortId(row.original.tourId)} (no encontrado)`}
           >
             Tour eliminado
@@ -54,7 +59,7 @@ export const getColumns = (
         );
       }
       return (
-        <div className="max-w-45 truncate" title={tour.title}>
+        <div className="max-w-[180px] truncate" title={tour.title}>
           {tour.title}
         </div>
       );

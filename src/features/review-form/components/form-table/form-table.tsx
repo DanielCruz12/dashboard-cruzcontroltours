@@ -140,8 +140,8 @@ const FormList = () => {
   }
 
   return (
-    <div className="flex flex-1 flex-col space-y-4">
-      <div className="flex items-center justify-between gap-4">
+    <div className="flex w-full min-w-0 flex-1 flex-col space-y-4">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <Input
           placeholder="Buscar por título..."
           value={search}
@@ -149,10 +149,10 @@ const FormList = () => {
             setSearch(event.target.value);
             setPage(0);
           }}
-          className="max-w-sm"
+          className="w-full sm:max-w-sm"
         />
         {canWrite && (
-          <Button asChild>
+          <Button asChild className="shrink-0">
             <Link href="/panel/formularios/nuevo">
               <Plus className="h-4 w-4" /> Crear formulario
             </Link>
@@ -160,8 +160,8 @@ const FormList = () => {
         )}
       </div>
 
-      <div className="rounded-md border">
-        <Table>
+      <div className="w-full min-w-0 max-w-full overflow-x-auto rounded-md border bg-card">
+        <Table className="min-w-[760px]">
           <TableHeader>
             <TableRow>
               <TableHead>ID</TableHead>
@@ -169,7 +169,7 @@ const FormList = () => {
               <TableHead>Tour</TableHead>
               <TableHead>Preguntas</TableHead>
               <TableHead>Estado</TableHead>
-              <TableHead className="w-16" />
+              <TableHead className="w-14 text-right" />
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -182,9 +182,17 @@ const FormList = () => {
             ) : (
               paged.map((form) => (
                 <TableRow key={form.id}>
-                  <TableCell>{form.id}</TableCell>
-                  <TableCell className="font-medium">{form.title}</TableCell>
-                  <TableCell className="max-w-52 truncate">
+                  <TableCell className="whitespace-nowrap">{form.id}</TableCell>
+                  <TableCell
+                    className="max-w-[240px] truncate font-medium"
+                    title={form.title}
+                  >
+                    {form.title}
+                  </TableCell>
+                  <TableCell
+                    className="max-w-[208px] truncate"
+                    title={form.tourTitle}
+                  >
                     {form.tourTitle}
                   </TableCell>
                   <TableCell>
@@ -213,12 +221,16 @@ const FormList = () => {
                   </TableCell>
                   <TableCell>
                     {form.isActive ? (
-                      <Badge variant="default">Activo</Badge>
+                      <Badge variant="default" className="whitespace-nowrap">
+                        Activo
+                      </Badge>
                     ) : (
-                      <Badge variant="secondary">Inactivo</Badge>
+                      <Badge variant="secondary" className="whitespace-nowrap">
+                        Inactivo
+                      </Badge>
                     )}
                   </TableCell>
-                  <TableCell>
+                  <TableCell className="w-14 text-right">
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
                         <Button variant="ghost" className="h-8 w-8 p-0">
@@ -271,8 +283,8 @@ const FormList = () => {
         </Table>
       </div>
 
-      <div className="flex items-center justify-between">
-        <p className="text-xs text-muted-foreground">
+      <div className="flex flex-col gap-3 px-2 py-1 sm:flex-row sm:items-center sm:justify-between">
+        <p className="text-sm text-muted-foreground">
           {filtered.length} de {items.length} formulario(s)
         </p>
         <div className="flex items-center gap-2">

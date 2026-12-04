@@ -47,36 +47,36 @@ export function PostDetailContent({ post }: { post: Post }) {
         <img
           src={resolveImageUrl(post.coverImage)}
           alt=""
-          className="max-h-60 w-full rounded-2xl border border-neutral-200 object-cover"
+          className="max-h-60 w-full rounded-2xl border border-border object-cover"
         />
       ) : null}
 
       {post.excerpt ? (
         <section
           aria-label="Resumen"
-          className="rounded-2xl border border-neutral-200 p-4"
+          className="rounded-2xl border border-border p-4"
         >
-          <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-neutral-500">
+          <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
             Resumen
           </h3>
-          <p className="text-sm text-neutral-700">{post.excerpt}</p>
+          <p className="text-sm text-foreground">{post.excerpt}</p>
         </section>
       ) : null}
 
       <section
         aria-label="Contenido"
-        className="rounded-2xl border border-neutral-200 p-4"
+        className="rounded-2xl border border-border p-4"
       >
-        <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-neutral-500">
+        <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
           Contenido
         </h3>
         {cleanHtml ? (
           <div
-            className="rich-text-content text-sm text-neutral-900"
+            className="rich-text-content text-sm text-foreground"
             dangerouslySetInnerHTML={{ __html: cleanHtml }}
           />
         ) : (
-          <p className="text-sm text-neutral-500">
+          <p className="text-sm text-muted-foreground">
             Este artículo no tiene contenido.
           </p>
         )}

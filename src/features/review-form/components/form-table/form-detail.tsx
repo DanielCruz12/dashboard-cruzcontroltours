@@ -41,23 +41,23 @@ export function FormDetailQuestions({
   return (
     <section
       aria-label="Preguntas"
-      className="rounded-2xl border border-neutral-200 p-4"
+      className="rounded-2xl border border-border p-4"
     >
-      <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-neutral-500">
+      <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
         Preguntas ({form.questions.length})
       </h3>
       {form.questions.length === 0 ? (
-        <p className="text-sm text-neutral-500">—</p>
+        <p className="text-sm text-muted-foreground">—</p>
       ) : (
         <ol className="space-y-2">
           {form.questions.map((question, index) => (
             <li
               key={question.id}
-              className={`rounded-xl border border-neutral-200 p-3 ${
+              className={`rounded-xl border border-border p-3 ${
                 question.isActive ? "" : "opacity-50"
               }`}
             >
-              <p className="text-sm font-medium text-neutral-900">
+              <p className="text-sm font-medium text-foreground">
                 {index + 1}. {question.label}
               </p>
               <div className="mt-1.5 flex flex-wrap gap-1.5">

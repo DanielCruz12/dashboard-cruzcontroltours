@@ -12,10 +12,14 @@ export default function PageContainer({
     <>
       {scrollable ? (
         <ScrollArea className="h-[calc(100dvh-52px)] bg-background">
-          <div className="rise-group flex flex-1 bg-background p-8">{children}</div>
+          <div className="rise-group flex w-full min-w-0 flex-1 bg-background p-4 sm:p-8 [&>*]:min-w-0">
+            {children}
+          </div>
         </ScrollArea>
       ) : (
-        <div className="rise-group flex flex-1 bg-background p-8">{children}</div>
+        <div className="rise-group flex w-full min-w-0 flex-1 bg-background p-4 sm:p-8 [&>*]:min-w-0">
+          {children}
+        </div>
       )}
     </>
   );

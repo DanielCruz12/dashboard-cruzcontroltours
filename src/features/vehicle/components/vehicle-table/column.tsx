@@ -33,7 +33,12 @@ export const getColumns = (
       <DataTableColumnHeader column={column} title="Alias" />
     ),
     cell: ({ row }) => (
-      <div className="font-medium">{row.original.alias}</div>
+      <div
+        className="max-w-[180px] truncate font-medium"
+        title={row.original.alias}
+      >
+        {row.original.alias}
+      </div>
     ),
   },
   {
@@ -41,7 +46,11 @@ export const getColumns = (
     header: ({ column }) => (
       <DataTableColumnHeader column={column} title="Título" />
     ),
-    cell: ({ row }) => <div>{row.original.title}</div>,
+    cell: ({ row }) => (
+      <div className="max-w-[240px] truncate" title={row.original.title}>
+        {row.original.title}
+      </div>
+    ),
   },
   {
     accessorKey: "price",

@@ -28,7 +28,12 @@ export const getColumns = (
       <DataTableColumnHeader column={column} title="Título" />
     ),
     cell: ({ row }) => (
-      <div className="font-medium">{row.original.title}</div>
+      <div
+        className="max-w-[280px] truncate font-medium"
+        title={row.original.title}
+      >
+        {row.original.title}
+      </div>
     ),
   },
   {
@@ -49,9 +54,13 @@ export const getColumns = (
     ),
     cell: ({ row }) =>
       row.original.published ? (
-        <Badge variant="default">Publicado</Badge>
+        <Badge variant="default" className="whitespace-nowrap">
+          Publicado
+        </Badge>
       ) : (
-        <Badge variant="secondary">Borrador</Badge>
+        <Badge variant="secondary" className="whitespace-nowrap">
+          Borrador
+        </Badge>
       ),
   },
   {

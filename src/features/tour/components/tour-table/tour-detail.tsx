@@ -55,7 +55,7 @@ export function tourSections(
           value: category ? (
             category.name
           ) : (
-            <span className="text-neutral-500">Ninguna</span>
+            <span className="text-muted-foreground">Ninguna</span>
           ),
         },
         {
@@ -154,10 +154,10 @@ export function TourDepartures({
   return (
     <section
       aria-label="Fechas disponibles"
-      className="rounded-2xl border border-neutral-200 p-4"
+      className="rounded-2xl border border-border p-4"
     >
       <div className="mb-3 flex items-center justify-between">
-        <h3 className="text-xs font-semibold uppercase tracking-wide text-neutral-500">
+        <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
           Fechas disponibles ({tourDepartures.length})
         </h3>
         {canWrite && (
@@ -168,7 +168,7 @@ export function TourDepartures({
       </div>
 
       {tourDepartures.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-neutral-200 px-4 py-6 text-center text-sm text-neutral-500">
+        <p className="rounded-xl border border-dashed border-border px-4 py-6 text-center text-sm text-muted-foreground">
           Este tour aún no tiene fechas disponibles.
         </p>
       ) : (
@@ -179,13 +179,13 @@ export function TourDepartures({
             return (
               <li
                 key={departure.id}
-                className="flex items-center gap-3 rounded-xl border border-neutral-200 px-4 py-3"
+                className="flex items-center gap-3 rounded-xl border border-border px-4 py-3"
               >
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium text-neutral-900">
+                  <p className="truncate text-sm font-medium text-foreground">
                     {formatDepartureDateTime(departure)}
                   </p>
-                  <p className="mt-0.5 text-xs text-neutral-500">
+                  <p className="mt-0.5 text-xs text-muted-foreground">
                     {multiDay
                       ? `Hasta ${formatDepartureDate(departure.endDate)} · `
                       : ""}

@@ -22,13 +22,22 @@ interface DataTablePaginationProps<TData> {
 export function DataTablePagination<TData>({
   table,
 }: DataTablePaginationProps<TData>) {
+  const total = table.getFilteredRowModel().rows.length;
+  const { pageIndex, pageSize } = table.getState().pagination;
+  const from = total === 0 ? 0 : pageIndex * pageSize + 1;
+  const to = Math.min(total, (pageIndex + 1) * pageSize);
+  const pageCount = Math.max(table.getPageCount(), 1);
+  const counter =
+    total === 0
+      ? "Sin filas para mostrar"
+      : from === to
+        ? `Mostrando ${from} de ${total} fila(s)`
+        : `Mostrando ${from}–${to} de ${total} fila(s)`;
+
   return (
-    <div className="flex items-center justify-between px-2">
-      <div className="flex-1 hidden md:flex text-sm text-muted-foreground">
-        {table.getFilteredSelectedRowModel().rows.length} de{" "}
-        {table.getFilteredRowModel().rows.length} filas(s)
-      </div>
-      <div className="flex items-center space-x-6 lg:space-x-8">
+    <div className="flex flex-col gap-4 px-2 py-1 sm:flex-row sm:items-center sm:justify-between">
+      <div className="text-sm text-muted-foreground">{counter}</div>
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-3 lg:gap-x-8">
         <div className="flex items-center space-x-2">
           <p className="text-sm font-medium">Filas por página</p>
           <Select
@@ -49,9 +58,8 @@ export function DataTablePagination<TData>({
             </SelectContent>
           </Select>
         </div>
-        <div className="flex w-[100px] items-center justify-center text-sm font-medium">
-          Página {table.getState().pagination.pageIndex + 1} de{" "}
-          {table.getPageCount()}
+        <div className="flex w-[120px] items-center justify-center whitespace-nowrap text-sm font-medium">
+          Página {pageIndex + 1} de {pageCount}
         </div>
         <div className="flex items-center space-x-2">
           <Button
@@ -84,7 +92,7 @@ export function DataTablePagination<TData>({
           <Button
             variant="outline"
             className="hidden h-8 w-8 p-0 lg:flex"
-            onClick={() => table.setPageIndex(table.getPageCount() - 1)}
+            onClick={() => table.setPageIndex(pageCount - 1)}
             disabled={!table.getCanNextPage()}
           >
             <span className="sr-only">Ir a la última página</span>

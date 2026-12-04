@@ -139,6 +139,7 @@ const BookingList = () => {
         )}
         filterColumn="userId"
         data={items}
+        tableMinWidthClassName="min-w-[1000px]"
       />
       <DetailDrawer
         open={selected !== null}
